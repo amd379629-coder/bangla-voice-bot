@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import express from 'express';
 import { GoogleGenAI } from '@google/genai';
@@ -12,10 +13,11 @@ const GEMINI_KEY = (process.env.GEMINI_API_KEY || '').trim();
 const PORT = Number(process.env.PORT) || 3000;
 
 const BOT_CONFIG = {
-  "botName": "মিষ্টি বাংলা বট",
-  "fallbackMessage": "হ্যালো {name}, আমি আপনার \"{text}\" বার্তাটি পেয়েছি! যেকোনো প্রশ্ন করুন অথবা \"গল্প: ...\" লিখে পাঠালে আমি মধুর মেয়ে কণ্ঠে পড়ে শোনাব।",
+  "botName": "রুতি",
+  "fallbackMessage": "হ্যালো {name}, আমি রুতি! আপনার \"{text}\" বার্তাটি পেয়েছি। যেকোনো প্রশ্ন করুন অথবা \"গল্প: ...\" লিখে পাঠালে আমি মধুর কণ্ঠে পড়ে শোনাব।",
   "voiceSettings": {
     "voiceReplyEnabled": true,
+    "voiceOnlyMode": true,
     "smartAiReplyEnabled": true,
     "voiceActor": "Zephyr",
     "voiceStyle": "sweet_melodic"
@@ -160,7 +162,7 @@ function extractStory(text) {
 }
 
 async function generateSweetReply(userMessage, userName) {
-  const systemInstruction = `তোমার নাম "${BOT_CONFIG.botName}"। তুমি একজন অত্যন্ত মিষ্টিভাষী, স্নিগ্ধ, বুদ্ধিমতী ও আন্তরিক বাংলা নারী সহকারী ও গল্পকার।
+  const systemInstruction = `তোমার নাম "${BOT_CONFIG.botName}"। কেউ তোমার নাম জিজ্ঞাসা করলে সবসময় বলবে তোমার নাম "${BOT_CONFIG.botName}"। তুমি একজন অত্যন্ত মিষ্টিভাষী, স্নিগ্ধ, বুদ্ধিমতী ও আন্তরিক বাংলা নারী সহকারী ও গল্পকার।
 ১. সবসময় প্রাকৃতিক, মধুর ও সহজ-সুন্দর বাংলায় উত্তর দাও।
 ২. যে কথা বলছে তার নাম "${userName || 'বন্ধু'}"।
 ৩. কোনো Markdown চিহ্ন (*, **, #, \` ) বা বুলেট পয়েন্ট ছাড়া ২ থেকে ৪টি সুন্দর বাক্যে উত্তর দাও।`;
@@ -197,43 +199,71 @@ async function synthesizeBengaliVoice(text, forceStory = false) {
   const style = STYLE_PROMPTS[styleKey] || STYLE_PROMPTS.sweet_melodic;
   const voice = vs.voiceActor === 'Kore' ? 'Kore' : 'Zephyr';
 
-  const interaction = await audioAi.interactions.create({
-    model: 'gemini-3.8-flash-lite-tts',
-    input: [
-      {
-        type: 'text',
-        text: bounded,
-        annotations: [{ type: 'speech_metadata', style }],
-      },
-    ],
-    response_format: { type: 'audio' },
-    generation_config: {
-      speech_config: [{ language: 'bn-BD', voice }],
-    },
-    store: false,
-  });
+  for (const model of ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts']) {
+    try {
+      const interaction = await audioAi.interactions.create({
+        model,
+        input: [
+          {
+            type: 'text',
+            text: bounded,
+            annotations: [{ type: 'speech_metadata', style }],
+          },
+        ],
+        response_format: { type: 'audio' },
+        generation_config: {
+          speech_config: [{ language: 'bn-BD', voice }],
+        },
+        store: false,
+      });
+      if (interaction.output_audio?.data) {
+        return Buffer.from(interaction.output_audio.data, 'base64');
+      }
+    } catch (err) {
+      console.error('TTS attempt error (' + model + '):', err?.message || err);
+      await new Promise((r) => setTimeout(r, 800));
+    }
+  }
 
-  return interaction.output_audio?.data
-    ? Buffer.from(interaction.output_audio.data, 'base64')
-    : null;
+  return null;
+}
+
+async function convertWavToOggOpus(wavBuffer) {
+  return new Promise((resolve) => {
+    try {
+      const ff = spawn('ffmpeg', [
+        '-y', '-f', 'wav', '-i', 'pipe:0',
+        '-c:a', 'libopus', '-b:a', '32k', '-vbr', 'on', '-application', 'voip',
+        '-f', 'ogg', 'pipe:1',
+      ]);
+      const chunks = [];
+      ff.stdout.on('data', (c) => chunks.push(c));
+      ff.on('error', () => resolve(null));
+      ff.on('close', (code) => resolve(code === 0 && chunks.length ? Buffer.concat(chunks) : null));
+      ff.stdin.write(wavBuffer);
+      ff.stdin.end();
+    } catch {
+      resolve(null);
+    }
+  });
 }
 
 async function processMessage(text, userName) {
   const cleaned = (text || '').trim().replace(/^(\/[a-zA-Z0-9_]+)@[a-zA-Z0-9_]+/, '$1');
   const lower = cleaned.toLowerCase();
   const active = BOT_CONFIG.rules.filter((r) => r.enabled);
-  const vs = BOT_CONFIG.voiceSettings || { voiceReplyEnabled: true, smartAiReplyEnabled: true };
+  const vs = BOT_CONFIG.voiceSettings || { voiceReplyEnabled: true, voiceOnlyMode: true, smartAiReplyEnabled: true };
 
   let replyText = '';
   let buttons = [];
   let forceStory = false;
-  let audioTitle = `${BOT_CONFIG.botName} — ভয়েস উত্তর`;
+  let audioTitle = `${BOT_CONFIG.botName} — ভয়েস`;
 
   const story = extractStory(cleaned);
   if (story) {
     replyText = story;
     forceStory = true;
-    audioTitle = 'বাংলা গল্প পাঠ';
+    audioTitle = `${BOT_CONFIG.botName} — বাংলা গল্প`;
   } else {
     for (const rule of active) {
       if (rule.matchType !== 'command' && rule.matchType !== 'exact') continue;
@@ -243,7 +273,7 @@ async function processMessage(text, userName) {
         buttons = rule.buttons || [];
         if (rule.trigger === '/story') {
           forceStory = true;
-          audioTitle = 'বাংলা গল্প পাঠ';
+          audioTitle = `${BOT_CONFIG.botName} — বাংলা গল্প`;
         }
         break;
       }
@@ -273,11 +303,7 @@ async function processMessage(text, userName) {
 
   let audioBuffer = null;
   if ((vs.voiceReplyEnabled || forceStory) && GEMINI_KEY) {
-    try {
-      audioBuffer = await synthesizeBengaliVoice(replyText, forceStory);
-    } catch (err) {
-      console.error('TTS error:', err);
-    }
+    audioBuffer = await synthesizeBengaliVoice(replyText, forceStory);
   }
 
   return { replyText, buttons, audioBuffer, audioTitle };
@@ -293,36 +319,60 @@ async function callTelegram(method, payload) {
   return res.json();
 }
 
-async function sendTelegramAudio(chatId, wavBuffer, title, caption, buttons) {
-  const form = new FormData();
-  form.append('chat_id', String(chatId));
-  form.append('audio', new Blob([new Uint8Array(wavBuffer)], { type: 'audio/wav' }), 'bangla_voice.wav');
-  form.append('title', title.slice(0, 64));
-  form.append('performer', BOT_CONFIG.botName.slice(0, 64));
-  if (caption && caption.length <= 1024) form.append('caption', caption);
+async function sendTelegramVoiceOrAudio(chatId, wavBuffer, title, caption, buttons) {
+  const oggBuffer = await convertWavToOggOpus(wavBuffer);
+  if (oggBuffer) {
+    const form = new FormData();
+    form.append('chat_id', String(chatId));
+    form.append('voice', new Blob([new Uint8Array(oggBuffer)], { type: 'audio/ogg' }), 'ruti_voice.ogg');
+    if (caption && caption.length <= 1024) form.append('caption', caption);
+    if (buttons && buttons.length) {
+      form.append('reply_markup', JSON.stringify({
+        inline_keyboard: [buttons.map((b) => ({ text: b.text, callback_data: b.callbackData }))],
+      }));
+    }
+    const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendVoice`, { method: 'POST', body: form });
+    const data = await res.json();
+    if (data?.ok) return data;
+    console.warn('sendVoice rejected, falling back to sendAudio:', data?.description);
+  }
+
+  const audioForm = new FormData();
+  audioForm.append('chat_id', String(chatId));
+  audioForm.append('audio', new Blob([new Uint8Array(wavBuffer)], { type: 'audio/wav' }), 'ruti_voice.wav');
+  audioForm.append('title', title.slice(0, 64));
+  audioForm.append('performer', BOT_CONFIG.botName.slice(0, 64));
+  if (caption && caption.length <= 1024) audioForm.append('caption', caption);
   if (buttons && buttons.length) {
-    form.append('reply_markup', JSON.stringify({
+    audioForm.append('reply_markup', JSON.stringify({
       inline_keyboard: [buttons.map((b) => ({ text: b.text, callback_data: b.callbackData }))],
     }));
   }
-  const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendAudio`, { method: 'POST', body: form });
+  const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendAudio`, { method: 'POST', body: audioForm });
   return res.json();
 }
 
 async function deliverReply(chatId, userName, text) {
   void callTelegram('sendChatAction', { chat_id: chatId, action: 'record_voice' });
   const { replyText, buttons, audioBuffer, audioTitle } = await processMessage(text, userName);
+  const voiceOnly = BOT_CONFIG.voiceSettings?.voiceOnlyMode !== false;
 
   if (audioBuffer) {
-    if (replyText.length <= 1000) {
-      await sendTelegramAudio(chatId, audioBuffer, audioTitle, replyText, buttons);
+    if (voiceOnly) {
+      await sendTelegramVoiceOrAudio(chatId, audioBuffer, audioTitle, `🎙️ ${BOT_CONFIG.botName}`, buttons);
+      return;
+    }
+
+    const labeledCaption = `🎙️ ${BOT_CONFIG.botName}: ${replyText}`;
+    if (labeledCaption.length <= 1000) {
+      await sendTelegramVoiceOrAudio(chatId, audioBuffer, audioTitle, labeledCaption, buttons);
     } else {
       await callTelegram('sendMessage', {
         chat_id: chatId,
         text: replyText.slice(0, 4096),
         reply_markup: buttons.length ? { inline_keyboard: [buttons.map((b) => ({ text: b.text, callback_data: b.callbackData }))] } : undefined,
       });
-      await sendTelegramAudio(chatId, audioBuffer, audioTitle);
+      await sendTelegramVoiceOrAudio(chatId, audioBuffer, audioTitle, `🎙️ ${BOT_CONFIG.botName}`);
     }
   } else {
     await callTelegram('sendMessage', {

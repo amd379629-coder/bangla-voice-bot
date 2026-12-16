@@ -1,0 +1,426 @@
+import crypto from 'node:crypto';
+import express from 'express';
+import { GoogleGenAI } from '@google/genai';
+
+const app = express();
+app.set('trust proxy', 1);
+app.use(express.json({ limit: '1mb' }));
+
+const BOT_TOKEN = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
+const WEBHOOK_SECRET = (process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
+const GEMINI_KEY = (process.env.GEMINI_API_KEY || '').trim();
+const PORT = Number(process.env.PORT) || 3000;
+
+const BOT_CONFIG = {
+  "botName": "মিষ্টি বাংলা বট",
+  "fallbackMessage": "হ্যালো {name}, আমি আপনার \"{text}\" বার্তাটি পেয়েছি! যেকোনো প্রশ্ন করুন অথবা \"গল্প: ...\" লিখে পাঠালে আমি মধুর মেয়ে কণ্ঠে পড়ে শোনাব।",
+  "voiceSettings": {
+    "voiceReplyEnabled": true,
+    "smartAiReplyEnabled": true,
+    "voiceActor": "Zephyr",
+    "voiceStyle": "sweet_melodic"
+  },
+  "rules": [
+    {
+      "id": "rule-start",
+      "trigger": "/start",
+      "matchType": "command",
+      "replyText": "স্বাগতম {name}! আমি \"{botName}\" — আপনার মিষ্টি বাংলা কণ্ঠের টেলিগ্রাম বট।\n\nআমাকে যেকোনো প্রশ্ন জিজ্ঞাসা করতে পারেন অথবা আপনার কোনো গল্প লিখে পাঠালে আমি মধুর বাংলা মেয়ে কণ্ঠে সেটি পড়ে শোনাব!",
+      "enabled": true,
+      "buttons": [
+        {
+          "text": "গল্প শোনাও",
+          "callbackData": "/story"
+        },
+        {
+          "text": "সাহায্য মেনু",
+          "callbackData": "/help"
+        },
+        {
+          "text": "সময় দেখুন",
+          "callbackData": "/time"
+        }
+      ]
+    },
+    {
+      "id": "rule-help",
+      "trigger": "/help",
+      "matchType": "command",
+      "replyText": "সাহায্য ও কমান্ড তালিকা:\n\n• যেকোনো প্রশ্ন সরাসরি লিখুন বা ভয়েস মেসেজ পাঠান — বট মিষ্টি মেয়ে কণ্ঠে বাংলায় উত্তর দেবে।\n• নিজের গল্প শোনাতে লিখুন: গল্প: আপনার গল্পটি...\n• /story — একটি ছোট মিষ্টি বাংলা গল্প শুনুন\n• /time — বর্তমান বাংলা সময় ও তারিখ\n• /info — বট ও কণ্ঠের তথ্য",
+      "enabled": true,
+      "buttons": [
+        {
+          "text": "একটি গল্প শোনাও",
+          "callbackData": "/story"
+        },
+        {
+          "text": "সময় দেখুন",
+          "callbackData": "/time"
+        }
+      ]
+    },
+    {
+      "id": "rule-story",
+      "trigger": "/story",
+      "matchType": "command",
+      "replyText": "এক ভোরবেলা ছোট্ট একটা দোয়েল পাখি জানালার পাশে বসে মিষ্টি সুরে গান গাইছিল। সেই সুর শুনে ঘুম ভেঙে গেল ছোট্ট মেয়ে টুনির। পাখিটা যেন তাকে বলছিল, আজকের দিনটা তোমার জন্য অনেক সুন্দর আর আনন্দের হবে!",
+      "enabled": true,
+      "buttons": [
+        {
+          "text": "আবার শোনাও",
+          "callbackData": "/story"
+        }
+      ]
+    },
+    {
+      "id": "rule-info",
+      "trigger": "/info",
+      "matchType": "command",
+      "replyText": "বটের নাম: {botName}। আমি বাংলা টেক্সটের পাশাপাশি মধুর বাংলা মেয়ে কণ্ঠে উত্তর দিতে এবং আপনার পাঠানো যেকোনো গল্প পড়ে শোনাতে পারি।",
+      "enabled": true,
+      "buttons": []
+    },
+    {
+      "id": "rule-time",
+      "trigger": "/time",
+      "matchType": "command",
+      "replyText": "এখন সময় {time}, এবং আজ {date}। আশা করি আপনার দিনটি খুব সুন্দর কাটছে!",
+      "enabled": true,
+      "buttons": []
+    },
+    {
+      "id": "rule-greeting",
+      "trigger": "হ্যালো|হাই|সালাম|আসসালামু|hello|hi",
+      "matchType": "contains",
+      "replyText": "হ্যালো {name}! কেমন আছেন আপনি? আমাকে যেকোনো কথা বলুন অথবা একটি গল্প দিন, আমি মধুর বাংলা কণ্ঠে শুনিয়ে দিচ্ছি।",
+      "enabled": true,
+      "buttons": [
+        {
+          "text": "একটি গল্প শোনাও",
+          "callbackData": "/story"
+        }
+      ]
+    },
+    {
+      "id": "rule-thanks",
+      "trigger": "ধন্যবাদ|শুকরিয়া|thanks|thank you",
+      "matchType": "contains",
+      "replyText": "আপনাকেও অনেক ধন্যবাদ, {name}! আপনার সাথে কথা বলে খুব ভালো লাগল।",
+      "enabled": true,
+      "buttons": []
+    }
+  ]
+};
+
+const ai = new GoogleGenAI({
+  apiKey: GEMINI_KEY,
+  httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+});
+
+const audioAi = new GoogleGenAI({
+  apiKey: GEMINI_KEY,
+  apiVersion: 'v1beta',
+  httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+});
+
+const STYLE_PROMPTS = {
+  sweet_melodic:
+    'Warm, deeply sweet, affectionate, and melodic Bengali female voice. Speak smoothly with gentle musical warmth, clear Bengali pronunciation, soft smiling tone, and soothing rhythm.',
+  storyteller:
+    'Enchanting, expressive, and soothing Bengali female storyteller voice. Speak with soft emotion, gentle dramatic pauses, and sweet captivating warmth like telling a beloved bedtime story.',
+  cheerful:
+    'Bright, sweet, friendly, and cheerful Bengali female voice. Speak naturally with gentle energy, polite warmth, and crystal clear Bengali diction.',
+};
+
+function formatReply(template, userName, originalText) {
+  const now = new Date();
+  const time = new Intl.DateTimeFormat('bn-BD', {
+    timeStyle: 'short',
+    timeZone: 'Asia/Dhaka',
+  }).format(now);
+  const date = new Intl.DateTimeFormat('bn-BD', {
+    dateStyle: 'long',
+    timeZone: 'Asia/Dhaka',
+  }).format(now);
+
+  return template
+    .replaceAll('{name}', userName || 'বন্ধু')
+    .replaceAll('{botName}', BOT_CONFIG.botName)
+    .replaceAll('{text}', originalText)
+    .replaceAll('{time}', time)
+    .replaceAll('{date}', date);
+}
+
+function extractStory(text) {
+  const trimmed = (text || '').trim();
+  const match = trimmed.match(/^(?:\/story|\/গল্প|গল্প\s*:|পড়ো\s*:|শোনাও\s*:|read\s*:)\s+([\s\S]+)$/i);
+  if (match && match[1].trim().length >= 5) return match[1].trim();
+  if (!trimmed.startsWith('/') && trimmed.length >= 160) return trimmed;
+  return null;
+}
+
+async function generateSweetReply(userMessage, userName) {
+  const systemInstruction = `তোমার নাম "${BOT_CONFIG.botName}"। তুমি একজন অত্যন্ত মিষ্টিভাষী, স্নিগ্ধ, বুদ্ধিমতী ও আন্তরিক বাংলা নারী সহকারী ও গল্পকার।
+১. সবসময় প্রাকৃতিক, মধুর ও সহজ-সুন্দর বাংলায় উত্তর দাও।
+২. যে কথা বলছে তার নাম "${userName || 'বন্ধু'}"।
+৩. কোনো Markdown চিহ্ন (*, **, #, \` ) বা বুলেট পয়েন্ট ছাড়া ২ থেকে ৪টি সুন্দর বাক্যে উত্তর দাও।`;
+
+  for (const model of ['gemini-4-hydrogen', 'gemini-3.5-flash-lite']) {
+    try {
+      const interaction = await ai.interactions.create({
+        model,
+        system_instruction: systemInstruction,
+        input: userMessage,
+        generation_config: {
+          thinking_level: model === 'gemini-3.5-flash-lite' ? 'minimal' : 'low',
+        },
+        store: false,
+      });
+      if (interaction.output_text?.trim()) {
+        return interaction.output_text.trim();
+      }
+    } catch {
+      // Try fallback model
+    }
+  }
+  return null;
+}
+
+async function synthesizeBengaliVoice(text, forceStory = false) {
+  if (!GEMINI_KEY) return null;
+  const cleanText = text.replace(/[*_`#>~]/g, '').replace(/https?:\/\/\S+/g, '').trim();
+  if (!cleanText) return null;
+  const bounded = cleanText.length > 2500 ? `${cleanText.slice(0, 2480)}...` : cleanText;
+
+  const vs = BOT_CONFIG.voiceSettings || {};
+  const styleKey = forceStory ? 'storyteller' : (vs.voiceStyle || 'sweet_melodic');
+  const style = STYLE_PROMPTS[styleKey] || STYLE_PROMPTS.sweet_melodic;
+  const voice = vs.voiceActor === 'Kore' ? 'Kore' : 'Zephyr';
+
+  const interaction = await audioAi.interactions.create({
+    model: 'gemini-3.8-flash-lite-tts',
+    input: [
+      {
+        type: 'text',
+        text: bounded,
+        annotations: [{ type: 'speech_metadata', style }],
+      },
+    ],
+    response_format: { type: 'audio' },
+    generation_config: {
+      speech_config: [{ language: 'bn-BD', voice }],
+    },
+    store: false,
+  });
+
+  return interaction.output_audio?.data
+    ? Buffer.from(interaction.output_audio.data, 'base64')
+    : null;
+}
+
+async function processMessage(text, userName) {
+  const cleaned = (text || '').trim().replace(/^(\/[a-zA-Z0-9_]+)@[a-zA-Z0-9_]+/, '$1');
+  const lower = cleaned.toLowerCase();
+  const active = BOT_CONFIG.rules.filter((r) => r.enabled);
+  const vs = BOT_CONFIG.voiceSettings || { voiceReplyEnabled: true, smartAiReplyEnabled: true };
+
+  let replyText = '';
+  let buttons = [];
+  let forceStory = false;
+  let audioTitle = `${BOT_CONFIG.botName} — ভয়েস উত্তর`;
+
+  const story = extractStory(cleaned);
+  if (story) {
+    replyText = story;
+    forceStory = true;
+    audioTitle = 'বাংলা গল্প পাঠ';
+  } else {
+    for (const rule of active) {
+      if (rule.matchType !== 'command' && rule.matchType !== 'exact') continue;
+      const parts = rule.trigger.split('|').map((s) => s.trim().toLowerCase()).filter(Boolean);
+      if (parts.some((p) => lower === p || lower.startsWith(p + ' '))) {
+        replyText = formatReply(rule.replyText, userName, cleaned);
+        buttons = rule.buttons || [];
+        if (rule.trigger === '/story') {
+          forceStory = true;
+          audioTitle = 'বাংলা গল্প পাঠ';
+        }
+        break;
+      }
+    }
+
+    if (!replyText && cleaned.length <= 60) {
+      for (const rule of active) {
+        if (rule.matchType !== 'contains') continue;
+        const parts = rule.trigger.split('|').map((s) => s.trim().toLowerCase()).filter(Boolean);
+        if (parts.some((p) => lower.includes(p))) {
+          replyText = formatReply(rule.replyText, userName, cleaned);
+          buttons = rule.buttons || [];
+          break;
+        }
+      }
+    }
+
+    if (!replyText) {
+      if (vs.smartAiReplyEnabled && GEMINI_KEY) {
+        replyText = (await generateSweetReply(cleaned, userName)) || formatReply(BOT_CONFIG.fallbackMessage, userName, cleaned);
+      } else {
+        replyText = formatReply(BOT_CONFIG.fallbackMessage, userName, cleaned);
+        buttons = [{ text: 'সাহায্য মেনু', callbackData: '/help' }];
+      }
+    }
+  }
+
+  let audioBuffer = null;
+  if ((vs.voiceReplyEnabled || forceStory) && GEMINI_KEY) {
+    try {
+      audioBuffer = await synthesizeBengaliVoice(replyText, forceStory);
+    } catch (err) {
+      console.error('TTS error:', err);
+    }
+  }
+
+  return { replyText, buttons, audioBuffer, audioTitle };
+}
+
+async function callTelegram(method, payload) {
+  if (!BOT_TOKEN) return null;
+  const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return res.json();
+}
+
+async function sendTelegramAudio(chatId, wavBuffer, title, caption, buttons) {
+  const form = new FormData();
+  form.append('chat_id', String(chatId));
+  form.append('audio', new Blob([new Uint8Array(wavBuffer)], { type: 'audio/wav' }), 'bangla_voice.wav');
+  form.append('title', title.slice(0, 64));
+  form.append('performer', BOT_CONFIG.botName.slice(0, 64));
+  if (caption && caption.length <= 1024) form.append('caption', caption);
+  if (buttons && buttons.length) {
+    form.append('reply_markup', JSON.stringify({
+      inline_keyboard: [buttons.map((b) => ({ text: b.text, callback_data: b.callbackData }))],
+    }));
+  }
+  const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendAudio`, { method: 'POST', body: form });
+  return res.json();
+}
+
+async function deliverReply(chatId, userName, text) {
+  void callTelegram('sendChatAction', { chat_id: chatId, action: 'record_voice' });
+  const { replyText, buttons, audioBuffer, audioTitle } = await processMessage(text, userName);
+
+  if (audioBuffer) {
+    if (replyText.length <= 1000) {
+      await sendTelegramAudio(chatId, audioBuffer, audioTitle, replyText, buttons);
+    } else {
+      await callTelegram('sendMessage', {
+        chat_id: chatId,
+        text: replyText.slice(0, 4096),
+        reply_markup: buttons.length ? { inline_keyboard: [buttons.map((b) => ({ text: b.text, callback_data: b.callbackData }))] } : undefined,
+      });
+      await sendTelegramAudio(chatId, audioBuffer, audioTitle);
+    }
+  } else {
+    await callTelegram('sendMessage', {
+      chat_id: chatId,
+      text: replyText.slice(0, 4096),
+      reply_markup: buttons.length ? { inline_keyboard: [buttons.map((b) => ({ text: b.text, callback_data: b.callbackData }))] } : undefined,
+    });
+  }
+}
+
+function resolvePublicHost(req) {
+  const envUrl = (
+    process.env.RENDER_EXTERNAL_URL ||
+    process.env.PUBLIC_URL ||
+    (process.env.KOYEB_PUBLIC_DOMAIN ? `https://${process.env.KOYEB_PUBLIC_DOMAIN}` : '')
+  ).trim();
+  if (envUrl) return envUrl.replace(/\/+$/, '');
+  if (!req) return '';
+  const proto = req.get('x-forwarded-proto') || req.protocol || 'https';
+  const host = req.get('x-forwarded-host') || req.get('host');
+  return host ? `${proto}://${host}`.replace(/\/+$/, '') : '';
+}
+
+async function registerWebhook(baseUrl) {
+  if (!BOT_TOKEN || !baseUrl || !baseUrl.startsWith('https://')) return null;
+  const payload = {
+    url: `${baseUrl}/webhook`,
+    allowed_updates: ['message', 'callback_query'],
+  };
+  if (WEBHOOK_SECRET) payload.secret_token = WEBHOOK_SECRET;
+  return callTelegram('setWebhook', payload);
+}
+
+app.get('/', (_req, res) => {
+  res.json({ status: 'ok', botName: BOT_CONFIG.botName, voice: 'bn-BD', mode: 'webhook' });
+});
+
+app.get('/setup-webhook', async (req, res) => {
+  const baseUrl = resolvePublicHost(req);
+  const result = await registerWebhook(baseUrl);
+  res.json({ baseUrl, webhookUrl: `${baseUrl}/webhook`, result });
+});
+
+app.post('/webhook', async (req, res) => {
+  if (WEBHOOK_SECRET) {
+    const provided = req.get('x-telegram-bot-api-secret-token') || '';
+    const a = Buffer.from(provided, 'utf8');
+    const b = Buffer.from(WEBHOOK_SECRET, 'utf8');
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+  }
+
+  const update = req.body || {};
+  res.status(200).json({ ok: true });
+
+  try {
+    if (update.callback_query?.message?.chat?.id) {
+      await callTelegram('answerCallbackQuery', { callback_query_id: update.callback_query.id });
+      await deliverReply(
+        update.callback_query.message.chat.id,
+        update.callback_query.from?.first_name || 'বন্ধু',
+        update.callback_query.data || '',
+      );
+    } else if (update.message?.chat?.id && typeof update.message.text === 'string') {
+      await deliverReply(
+        update.message.chat.id,
+        update.message.from?.first_name || 'বন্ধু',
+        update.message.text,
+      );
+    } else if (update.message?.chat?.id && update.message.voice?.file_id && GEMINI_KEY) {
+      const chatId = update.message.chat.id;
+      const userName = update.message.from?.first_name || 'বন্ধু';
+      const f = await callTelegram('getFile', { file_id: update.message.voice.file_id });
+      if (f?.ok && f.result?.file_path) {
+        const audioRes = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${f.result.file_path}`);
+        const buf = Buffer.from(await audioRes.arrayBuffer());
+        const tr = await audioAi.interactions.create({
+          model: 'gemini-3.5-transcribe',
+          input: [
+            { type: 'audio', data: buf.toString('base64'), mime_type: update.message.voice.mime_type || 'audio/ogg' },
+            { type: 'text', text: 'Transcribe the exact spoken Bengali or English words from this audio.' },
+          ],
+          store: false,
+        });
+        await deliverReply(chatId, userName, tr.output_text?.trim() || 'হ্যালো');
+      }
+    }
+  } catch (err) {
+    console.error('Webhook handling error:', err);
+  }
+});
+
+app.listen(PORT, '0.0.0.0', async () => {
+  console.log(`${BOT_CONFIG.botName} running on port ${PORT}`);
+  const autoBase = resolvePublicHost(null);
+  if (autoBase) {
+    const hookRes = await registerWebhook(autoBase);
+    console.log('Auto-webhook registration:', hookRes);
+  }
+});

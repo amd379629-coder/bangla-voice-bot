@@ -1,0 +1,12 @@
+{
+  "name": "bangla-telegram-voice-bot",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@google/genai": "^2.32.0",
+    "express": "^4.21.2"
+  }
+}

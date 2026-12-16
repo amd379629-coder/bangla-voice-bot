@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import express from 'express';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, Modality } from '@google/genai';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -19,7 +19,7 @@ const BOT_CONFIG = {
     "voiceReplyEnabled": true,
     "voiceOnlyMode": true,
     "smartAiReplyEnabled": true,
-    "voiceActor": "Zephyr",
+    "voiceActor": "Kore",
     "voiceStyle": "sweet_melodic"
   },
   "rules": [
@@ -125,13 +125,37 @@ const audioAi = new GoogleGenAI({
   httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
 });
 
+const liveAi = new GoogleGenAI({
+  apiKey: GEMINI_KEY,
+  apiVersion: 'v1beta',
+  httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+});
+
+function pcmToWavBuffer(pcm, sampleRate = 24000) {
+  const header = Buffer.alloc(44);
+  header.write('RIFF', 0);
+  header.writeUInt32LE(36 + pcm.length, 4);
+  header.write('WAVE', 8);
+  header.write('fmt ', 12);
+  header.writeUInt32LE(16, 16);
+  header.writeUInt16LE(1, 20);
+  header.writeUInt16LE(1, 22);
+  header.writeUInt32LE(sampleRate, 24);
+  header.writeUInt32LE(sampleRate * 2, 28);
+  header.writeUInt16LE(2, 32);
+  header.writeUInt16LE(16, 34);
+  header.write('data', 36);
+  header.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([header, pcm]);
+}
+
 const STYLE_PROMPTS = {
   sweet_melodic:
-    'Warm, deeply sweet, affectionate, and melodic Bengali female voice. Speak smoothly with gentle musical warmth, clear Bengali pronunciation, soft smiling tone, and soothing rhythm.',
+    'Captivating, warm, deeply sweet, and charming young Bengali female voice. Speak smoothly with affectionate smiling warmth, velvety melodic tone, natural conversational pace, and crystal clear Bengali pronunciation.',
   storyteller:
-    'Enchanting, expressive, and soothing Bengali female storyteller voice. Speak with soft emotion, gentle dramatic pauses, and sweet captivating warmth like telling a beloved bedtime story.',
+    'Enchanting, velvety, and expressive Bengali female storyteller voice. Speak with gentle emotion, captivating warmth, and natural dramatic pauses like telling a cherished story.',
   cheerful:
-    'Bright, sweet, friendly, and cheerful Bengali female voice. Speak naturally with gentle energy, polite warmth, and crystal clear Bengali diction.',
+    'Bright, sweet, charming, and lively young Bengali female voice. Speak with warm smiling energy, affectionate tone, and crisp natural Bengali diction.',
 };
 
 function formatReply(template, userName, originalText) {
@@ -162,22 +186,28 @@ function extractStory(text) {
 }
 
 async function generateSweetReply(userMessage, userName) {
-  const systemInstruction = `তোমার নাম "${BOT_CONFIG.botName}"। কেউ তোমার নাম জিজ্ঞাসা করলে সবসময় বলবে তোমার নাম "${BOT_CONFIG.botName}"। তুমি একজন অত্যন্ত মিষ্টিভাষী, স্নিগ্ধ, বুদ্ধিমতী ও আন্তরিক বাংলা নারী সহকারী ও গল্পকার।
+  const systemInstruction = `তোমার নাম "${BOT_CONFIG.botName}"। কেউ তোমার নাম জিজ্ঞাসা করলে সবসময় মিষ্টি করে বলবে তোমার নাম "${BOT_CONFIG.botName}"। তুমি একজন অত্যন্ত মিষ্টিভাষী, আকর্ষণীয়, প্রাণবন্ত ও আন্তরিক বাংলা তরুণী সহকারী ও গল্পকার।
 ১. সবসময় প্রাকৃতিক, মধুর ও সহজ-সুন্দর বাংলায় উত্তর দাও।
-২. যে কথা বলছে তার নাম "${userName || 'বন্ধু'}"।
-৩. কোনো Markdown চিহ্ন (*, **, #, \` ) বা বুলেট পয়েন্ট ছাড়া ২ থেকে ৪টি সুন্দর বাক্যে উত্তর দাও।`;
+২. যে কথা বলছে তার নাম "${userName || 'বন্ধু'}" — প্রয়োজনে আন্তরিকতা ও স্নেহভরে নাম ধরে কথা বলো।
+৩. ভয়েস যেন দ্রুত তৈরি হয় ও শুনতে দারুণ লাগে, তাই কোনো Markdown চিহ্ন (*, **, #, \` ) বা বুলেট পয়েন্ট ছাড়া ১ থেকে ৩টি সুন্দর ও প্রাণবন্ত বাক্যে উত্তর দাও (গল্প বললে ৪ থেকে ৬টি ছোট বাক্যে বলো)।`;
 
-  for (const model of ['gemini-4-hydrogen', 'gemini-3.5-flash-lite']) {
+  for (const model of ['gemini-3.5-flash-lite', 'gemini-4-hydrogen']) {
     try {
-      const interaction = await ai.interactions.create({
-        model,
-        system_instruction: systemInstruction,
-        input: userMessage,
-        generation_config: {
-          thinking_level: model === 'gemini-3.5-flash-lite' ? 'minimal' : 'low',
+      const interaction = await ai.interactions.create(
+        {
+          model,
+          system_instruction: systemInstruction,
+          input: userMessage,
+          generation_config: {
+            thinking_level: model === 'gemini-3.5-flash-lite' ? 'minimal' : 'low',
+          },
+          store: false,
         },
-        store: false,
-      });
+        {
+          maxRetries: 0,
+          timeout: model === 'gemini-3.5-flash-lite' ? 7000 : 10000,
+        },
+      );
       if (interaction.output_text?.trim()) {
         return interaction.output_text.trim();
       }
@@ -186,6 +216,66 @@ async function generateSweetReply(userMessage, userName) {
     }
   }
   return null;
+}
+
+async function synthesizeViaLiveFallback(text, voiceName) {
+  const pcmChunks = [];
+  let sessionRef = null;
+  return new Promise((resolve) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      try { sessionRef?.close(); } catch {}
+      resolve(pcmChunks.length ? pcmToWavBuffer(Buffer.concat(pcmChunks), 24000) : null);
+    }, 12000);
+
+    liveAi.live.connect({
+      model: 'gemini-4-live',
+      config: {
+        responseModalities: [Modality.AUDIO],
+        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } },
+        systemInstruction: 'You are a sweet, captivating, melodic Bengali female voice narrator named রুতি. Read ONLY the exact Bengali text provided by the user aloud naturally in Bengali without adding extra commentary.',
+      },
+      callbacks: {
+        onmessage: (msg) => {
+          for (const part of msg.serverContent?.modelTurn?.parts ?? []) {
+            if (part.inlineData?.data) {
+              pcmChunks.push(Buffer.from(part.inlineData.data, 'base64'));
+            }
+          }
+          if (msg.serverContent?.turnComplete && !settled) {
+            settled = true;
+            clearTimeout(timer);
+            try { sessionRef?.close(); } catch {}
+            resolve(pcmChunks.length ? pcmToWavBuffer(Buffer.concat(pcmChunks), 24000) : null);
+          }
+        },
+        onerror: () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          try { sessionRef?.close(); } catch {}
+          resolve(null);
+        },
+      },
+    }).then((session) => {
+      sessionRef = session;
+      if (settled) {
+        try { session.close(); } catch {}
+        return;
+      }
+      session.sendClientContent({
+        turns: [{ role: 'user', parts: [{ text }] }],
+        turnComplete: true,
+      });
+    }).catch(() => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(null);
+    });
+  });
 }
 
 async function synthesizeBengaliVoice(text, forceStory = false) {
@@ -197,35 +287,45 @@ async function synthesizeBengaliVoice(text, forceStory = false) {
   const vs = BOT_CONFIG.voiceSettings || {};
   const styleKey = forceStory ? 'storyteller' : (vs.voiceStyle || 'sweet_melodic');
   const style = STYLE_PROMPTS[styleKey] || STYLE_PROMPTS.sweet_melodic;
-  const voice = vs.voiceActor === 'Kore' ? 'Kore' : 'Zephyr';
+  const voice = vs.voiceActor === 'Zephyr' ? 'Zephyr' : 'Kore';
 
-  for (const model of ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts']) {
+  const attempts = [
+    { model: 'gemini-3.8-flash-tts', timeout: 9000 },
+    { model: 'gemini-3.8-flash-lite-tts', timeout: 9000 },
+  ];
+
+  for (const attempt of attempts) {
     try {
-      const interaction = await audioAi.interactions.create({
-        model,
-        input: [
-          {
-            type: 'text',
-            text: bounded,
-            annotations: [{ type: 'speech_metadata', style }],
+      const interaction = await audioAi.interactions.create(
+        {
+          model: attempt.model,
+          input: [
+            {
+              type: 'text',
+              text: bounded,
+              annotations: [{ type: 'speech_metadata', style }],
+            },
+          ],
+          response_format: { type: 'audio' },
+          generation_config: {
+            speech_config: [{ language: 'bn-BD', voice }],
           },
-        ],
-        response_format: { type: 'audio' },
-        generation_config: {
-          speech_config: [{ language: 'bn-BD', voice }],
+          store: false,
         },
-        store: false,
-      });
+        {
+          maxRetries: 0,
+          timeout: attempt.timeout,
+        },
+      );
       if (interaction.output_audio?.data) {
         return Buffer.from(interaction.output_audio.data, 'base64');
       }
     } catch (err) {
-      console.error('TTS attempt error (' + model + '):', err?.message || err);
-      await new Promise((r) => setTimeout(r, 800));
+      console.error('TTS attempt error (' + attempt.model + '):', err?.message || err);
     }
   }
 
-  return null;
+  return synthesizeViaLiveFallback(bounded, voice);
 }
 
 async function convertWavToOggOpus(wavBuffer) {

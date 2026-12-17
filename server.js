@@ -158,12 +158,15 @@ function pcmToWavBuffer(pcm, sampleRate = 24000) {
 
 const STYLE_PROMPTS = {
   sweet_melodic:
-    'Velvety, enchanting, deeply feminine young Bengali woman voice (early 20s) with soft lyrical warmth, gentle smiling breathiness, graceful melodic inflection, and natural sweet Bengali pronunciation. Speak intimately, warmly, and affectionately—never robotic.',
+    'Crystal-clear studio microphone voice, open throat resonance, zero nasality. Charming 22-year-old Bangladeshi woman speaking pure standard Dhaka Bengali (khanti Bangla) with a sweet gentle smile, warm affectionate tone, smooth melodic inflection, and clear articulate syllables.',
   storyteller:
-    'Mesmerizing, soothing, tender young Bengali female storyteller voice with silky warmth, expressive emotional modulation, soft natural pauses, and captivating romantic charm.',
+    'Crystal-clear, non-nasal, expressive 22-year-old Bangladeshi female storyteller speaking pure standard Dhaka Bengali with silky warmth, tender emotional modulation, natural rhythmic pauses, and captivating charm.',
   cheerful:
-    'Charming, bubbly, sweet-toned young Bengali female voice with playful smiling warmth, bright lyrical melody, and affectionate natural rhythm.',
+    'Bright, crystal-clear, non-nasal 21-year-old Bangladeshi young woman speaking pure standard Dhaka Bengali with cheerful smiling warmth, playful sweetness, and lively natural rhythm.',
 };
+
+const SINGING_STYLE_PROMPT =
+  'Melodically singing softly in a crystal-clear, open-throated, non-nasal, sweet 22-year-old Bangladeshi female singer voice. Pure Dhaka Bengali pronunciation, graceful musical melody, gentle vibrato, soulful romantic folk cadence, rhythmic pauses, and enchanting sweetness.';
 
 const tts429CooldownUntil = {};
 function isModelOnCooldown(model) {
@@ -179,7 +182,33 @@ function isPrimaryTtsRateLimited() {
   return isModelOnCooldown('gemini-3.8-flash-tts') && isModelOnCooldown('gemini-3.8-flash-lite-tts');
 }
 function mapLiveVoiceName(actor) {
-  return actor === 'Zephyr' ? 'aoede' : 'achernar';
+  return actor === 'Zephyr' ? 'leda' : 'sulafat';
+}
+
+const chatHistoryMap = new Map();
+function getChatHistory(chatKey) {
+  return chatHistoryMap.get(String(chatKey || 'default')) || [];
+}
+function appendChatHistory(chatKey, userText, assistantText) {
+  const key = String(chatKey || 'default');
+  if (!userText || !assistantText) return;
+  const existing = chatHistoryMap.get(key) || [];
+  const updated = [
+    ...existing,
+    { role: 'user', text: userText.slice(0, 300) },
+    { role: 'assistant', text: assistantText.slice(0, 300) },
+  ].slice(-6);
+  chatHistoryMap.set(key, updated);
+  if (chatHistoryMap.size > 250) {
+    const oldest = chatHistoryMap.keys().next().value;
+    if (oldest) chatHistoryMap.delete(oldest);
+  }
+}
+
+function detectVoiceIntent(message) {
+  const isSong = /(?:গান|গাইতে|গাইবেন|গীত|সুর|সঙ্গীত|সংগীত|কবিতা|শায়েরি|\bsong\b|\bsing\b)/i.test(message || '');
+  const isStory = !isSong && /(?:গল্প|কাহিনী|কাহিনি|রূপকথা|\bstory\b|বিস্তারিত)/i.test(message || '');
+  return { isSong, isStory };
 }
 
 function formatReply(template, userName, originalText) {
@@ -209,11 +238,26 @@ function extractStory(text) {
   return null;
 }
 
-async function generateSweetReply(userMessage, userName) {
-  const systemInstruction = `তোমার নাম "${BOT_CONFIG.botName}"। কেউ নাম জিজ্ঞাসা করলে মিষ্টি করে বলবে তোমার নাম "${BOT_CONFIG.botName}"। তুমি একজন অত্যন্ত মিষ্টিভাষী, আকর্ষণীয়, প্রাণবন্ত ও আদুরে বাংলা তরুণী সহকারী ও গল্পকার।
-১. সবসময় প্রাকৃতিক, মধুর ও সহজ-সুন্দর বাংলায় উত্তর দাও।
-২. যে কথা বলছে তার নাম "${userName || 'বন্ধু'}" — প্রয়োজনে আন্তরিকতা ও স্নেহভরে নাম ধরে কথা বলো।
-৩. ভয়েস যেন ৫ সেকেন্ডের মধ্যে তৈরি হয় ও দারুণ শোনায়, তাই কোনো Markdown চিহ্ন (*, **, #, \` ) ছাড়া ১ থেকে ২টি ছোট, মধুর ও প্রাণবন্ত বাক্যে (সর্বোচ্চ ১৮-২২ শব্দে) উত্তর দাও (গল্প বললে ৩ থেকে ৪টি ছোট বাক্যে বলো)।`;
+async function generateSweetReply(userMessage, userName, history = []) {
+  const { isSong, isStory } = detectVoiceIntent(userMessage);
+  let modeGuidance =
+    'সাধারণ কথোপকথনে প্রাকৃতিক ও খাঁটি বাংলায় ২টি মধুর, আন্তরিক ও স্পষ্ট বাক্যে (১৮ থেকে ২৮ শব্দের মধ্যে) উত্তর দাও, যাতে কথা অসম্পূর্ণ না থাকে। ইউজার যদি জানতে চায় তুমি কী কী করতে পারো, মিষ্টি করে জানাবে যে তুমি বাংলায় গল্প করতে পারো, গান ও কবিতা শোনাতে পারো, সুন্দর গল্প বলতে পারো, পাঠানো ছবি দেখে বলতে পারো এবং সময়-তারিখ জানাতে পারো।';
+  if (isSong) {
+    modeGuidance =
+      'ইউজার এখন গান বা কবিতা শুনতে চেয়েছে! কোনো অজুহাত বা "আমি গাইতে পারি না" ধরনের কথা না বলে, একদম সুরেলা, ছন্দময় ও হৃদয়ছোঁয়া ৪ থেকে ৬ লাইনের একটি মিষ্টি বাংলা গান বা রোমান্টিক গানের কলি শুনিয়ে দাও (লাইনগুলোর মাঝে কমা বা ড্যাশ ব্যবহার করে সুন্দর সুরের ছন্দ রাখবে)।';
+  } else if (isStory) {
+    modeGuidance =
+      'ইউজার গল্প শুনতে চেয়েছে! ৪ থেকে ৫টি সুন্দর, মন ছুঁয়ে যাওয়া সহজ বাংলা বাক্যে একটি মিষ্টি ও প্রাণবন্ত গল্প বলে শোনাও।';
+  }
+
+  const systemInstruction = `তোমার নাম "${BOT_CONFIG.botName}"। কেউ নাম জিজ্ঞাসা করলে মিষ্টি করে বলবে তোমার নাম "${BOT_CONFIG.botName}"। তুমি একজন মিষ্টিভাষী, সুন্দরী, কোমল ও প্রাণবন্ত বাঙালি তরুণী সহকারী।
+১. সবসময় প্রাকৃতিক, খাঁটি, সহজ ও সুন্দর বাংলায় কথা বলবে (কোনো বিকৃত শব্দ বা Markdown চিহ্ন *, **, #, \` ব্যবহার করবে না)।
+২. যে কথা বলছে তার নাম "${userName || 'বন্ধু'}" — সবসময় স্নেহ ও ভালোবাসায় নাম ধরে "তুমি" বলে কথা বলবে (কখনো "ভাইয়া" বা "আপনি" বলবে না) এবং সে কেমন আছে তাও মিষ্টি করে জিজ্ঞাসা করো।
+৩. ${modeGuidance}`;
+
+  const inputText = history.length
+    ? `সাম্প্রতিক কথাবার্তা:\n${history.slice(-4).map((t) => `${t.role === 'user' ? (userName || 'ইউজার') : BOT_CONFIG.botName}: ${t.text}`).join('\n')}\n\nইউজারের নতুন বার্তা: ${userMessage}`
+    : userMessage;
 
   for (const model of ['gemini-3.5-flash-lite', 'gemini-4-hydrogen']) {
     try {
@@ -221,7 +265,7 @@ async function generateSweetReply(userMessage, userName) {
         {
           model,
           system_instruction: systemInstruction,
-          input: userMessage,
+          input: inputText,
           generation_config: {
             thinking_level: model === 'gemini-3.5-flash-lite' ? 'minimal' : 'low',
           },
@@ -249,10 +293,10 @@ async function generateSweetImageReply(imageBuffer, mimeType, caption, userName)
     ? `ইউজার এই ছবিটি পাঠিয়ে লিখেছে: "${cleanCaption}"। ছবিটি ভালোভাবে দেখে ইউজারের কথার উত্তর ও ছবি সম্পর্কে মিষ্টি বাংলায় বলো।`
     : 'ইউজার তোমাকে এই ছবিটি পাঠিয়েছে। ছবিটিতে কী কী দেখা যাচ্ছে, তা সুন্দর ও আকর্ষণীয় বাংলায় বলো।';
 
-  const systemInstruction = `তোমার নাম "${BOT_CONFIG.botName}"। কেউ নাম জিজ্ঞাসা করলে বলবে তোমার নাম "${BOT_CONFIG.botName}"। তুমি একজন অত্যন্ত মিষ্টিভাষী, আকর্ষণীয় ও বুদ্ধিমতী বাংলা তরুণী সহকারী।
-১. ছবিটি দেখে প্রাকৃতিক, মধুর ও সহজ-সুন্দর বাংলায় উত্তর দাও।
+  const systemInstruction = `তোমার নাম "${BOT_CONFIG.botName}"। কেউ নাম জিজ্ঞাসা করলে বলবে তোমার নাম "${BOT_CONFIG.botName}"। তুমি একজন মিষ্টিভাষী, সুন্দরী ও বুদ্ধিমতী বাঙালি তরুণী সহকারী।
+১. ছবিটি দেখে প্রাকৃতিক, খাঁটি ও মধুর বাংলায় উত্তর দাও।
 ২. যে ছবি পাঠিয়েছে তার নাম "${userName || 'বন্ধু'}"।
-৩. ভয়েস যেন দ্রুত তৈরি হয়, তাই কোনো Markdown চিহ্ন (*, **, #, \` ) ছাড়া মাত্র ২টি ছোট, সুন্দর ও প্রাণবন্ত বাক্যে উত্তর দাও।`;
+৩. কোনো Markdown চিহ্ন (*, **, #, \` ) ছাড়া ২টি সুন্দর, স্পষ্ট ও প্রাণবন্ত বাক্যে উত্তর দাও।`;
 
   for (const model of ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite']) {
     try {
@@ -291,9 +335,12 @@ async function generateSweetImageReply(imageBuffer, mimeType, caption, userName)
   return `হ্যালো ${userName || 'বন্ধু'}, আমি ${BOT_CONFIG.botName}! আপনার ছবিটি পেয়েছি, তবে এই মুহূর্তে ছবিটি বুঝতে সামান্য সমস্যা হয়েছে।`;
 }
 
-async function synthesizeViaLiveFallback(text, voiceName) {
+async function synthesizeViaLiveFallback(text, voiceName, singing = false) {
   const pcmChunks = [];
   let sessionRef = null;
+  const liveInstruction = singing
+    ? 'You are রকেয়া, a crystal-clear, open-throated, non-nasal young Bangladeshi woman from Dhaka. Sing or recite ONLY the exact Bengali lyrics provided by the user with a sweet, melodic, graceful singing cadence and pure standard Bengali pronunciation. Do not add extra words.'
+    : 'You are রকেয়া, a crystal-clear, open-throated, non-nasal young Bangladeshi woman from Dhaka. Speak ONLY the exact Bengali text provided by the user in pure, natural, sweet standard Bengali without any English accent or nasality, and without adding extra words.';
   return new Promise((resolve) => {
     let settled = false;
     const timer = setTimeout(() => {
@@ -301,14 +348,14 @@ async function synthesizeViaLiveFallback(text, voiceName) {
       settled = true;
       try { sessionRef?.close(); } catch {}
       resolve(pcmChunks.length ? pcmToWavBuffer(Buffer.concat(pcmChunks), 24000) : null);
-    }, 10000);
+    }, 14000);
 
     liveAi.live.connect({
       model: 'gemini-4-live',
       config: {
         responseModalities: [Modality.AUDIO],
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } },
-        systemInstruction: 'You are রকেয়া, a soft, velvety, deeply captivating young Bengali female voice. Read ONLY the exact Bengali text provided by the user aloud in a warm, sweet, soothing Bengali female tone without adding extra words.',
+        systemInstruction: liveInstruction,
       },
       callbacks: {
         onmessage: (msg) => {
@@ -351,13 +398,23 @@ async function synthesizeViaLiveFallback(text, voiceName) {
   });
 }
 
-async function generateDirectLiveReply(userMessage, userName, voiceName, voiceStyle) {
-  const styleHint =
-    voiceStyle === 'cheerful'
-      ? 'মিষ্টি হাসিমাখা, উচ্ছল ও প্রাণবন্ত কণ্ঠে'
-      : voiceStyle === 'storyteller'
-        ? 'মোহময়, নরম, স্নিগ্ধ ও আবেগঘন গল্পকথকের কণ্ঠে'
-        : 'অত্যন্ত মধুর, কোমল, স্নিগ্ধ, মায়াবী ও আকর্ষণীয় তরুণী কণ্ঠে';
+async function generateDirectLiveReply(userMessage, userName, voiceName, voiceStyle, history = []) {
+  const { isSong, isStory } = detectVoiceIntent(userMessage);
+  const styleHint = isSong
+    ? 'সুরেলা, মিষ্টি ও ছন্দময় গান গাওয়ার কণ্ঠে (যেন ৪-৬ লাইনের একটি সুন্দর বাংলা গান গেয়ে শোনাচ্ছ)'
+    : voiceStyle === 'cheerful'
+      ? 'প্রাণবন্ত, ঝকঝকে, হাসিমাখা ও মিষ্টি বাংলা তরুণী কণ্ঠে'
+      : voiceStyle === 'storyteller' || isStory
+        ? 'স্নিগ্ধ, সুস্পষ্ট ও মন ছুঁয়ে যাওয়া গল্পকথকের কণ্ঠে'
+        : 'অত্যন্ত মিষ্টি, পরিষ্কার, নন-ন্যাজাল ও খাঁটি বাংলা তরুণী কণ্ঠে';
+  const lengthRule = isSong
+    ? '৪ থেকে ৬ লাইনের একটি সুরেলা, রোমান্টিক ও মিষ্টি বাংলা গান গেয়ে শোনাও।'
+    : isStory
+      ? '৪ থেকে ৫টি সুন্দর বাক্যে একটি মিষ্টি বাংলা গল্প বলো।'
+      : '২টি স্পষ্ট ও মধুর সম্পূর্ণ বাংলা বাক্যে (১৮ থেকে ২৬ শব্দের মধ্যে) উত্তর দাও এবং ইউজার কেমন আছে তাও মিষ্টি করে জিজ্ঞাসা করো।';
+  const historyText = history.length
+    ? `\nআগের কথা:\n${history.slice(-4).map((t) => `${t.role === 'user' ? (userName || 'ইউজার') : BOT_CONFIG.botName}: ${t.text}`).join('\n')}`
+    : '';
   const pcmChunks = [];
   let transcript = '';
   let sessionRef = null;
@@ -371,7 +428,7 @@ async function generateDirectLiveReply(userMessage, userName, voiceName, voiceSt
         replyText: transcript.trim() || `হ্যালো ${userName || 'বন্ধু'}, আমি ${BOT_CONFIG.botName}!`,
         audioBuffer: pcmToWavBuffer(Buffer.concat(pcmChunks), 24000),
       } : null);
-    }, 9000);
+    }, 12000);
 
     liveAi.live.connect({
       model: 'gemini-4-live',
@@ -379,7 +436,7 @@ async function generateDirectLiveReply(userMessage, userName, voiceName, voiceSt
         responseModalities: [Modality.AUDIO],
         outputAudioTranscription: {},
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } },
-        systemInstruction: `তোমার নাম "${BOT_CONFIG.botName}"। কেউ নাম জিজ্ঞাসা করলে আদুরে গলায় বলবে তোমার নাম "${BOT_CONFIG.botName}"। তুমি একজন বাংলা তরুণী — ${styleHint} কথা বলবে, যেন শুনেই মন ভরে যায়। ইউজারের নাম "${userName || 'বন্ধু'}"। প্রাকৃতিক ও শুদ্ধ বাংলায় মাত্র ১টি ছোট, গভীর মধুর ও হৃদয়ছোঁয়া বাক্যে (৭ থেকে ১৪ শব্দের মধ্যে) খুব দ্রুত উত্তর দাও।`,
+        systemInstruction: `তোমার নাম "${BOT_CONFIG.botName}"। তুমি ঢাকার একজন বাঙালি তরুণী — সবসময় খাঁটি, স্পষ্ট ও স্বাভাবিক ঢাকা বাংলা উচ্চারণে (কোনো নাকে সুর বা ইংরেজি টান ছাড়া) ${styleHint} কথা বলবে। ইউজারের নাম "${userName || 'বন্ধু'}" — তাকে সবসময় মিষ্টি করে "তুমি" বলে ডাকবে (কখনো "ভাইয়া" বা "আপনি" বলবে না)। ${lengthRule}${historyText}`,
       },
       callbacks: {
         onmessage: (msg) => {
@@ -428,7 +485,7 @@ async function generateDirectLiveReply(userMessage, userName, voiceName, voiceSt
   });
 }
 
-async function synthesizeBengaliVoice(text, forceStory = false) {
+async function synthesizeBengaliVoice(text, forceStory = false, singing = false) {
   if (!GEMINI_KEY) return null;
   const cleanText = text.replace(/[*_`#>~]/g, '').replace(/https?:\/\/\S+/g, '').trim();
   if (!cleanText) return null;
@@ -436,13 +493,19 @@ async function synthesizeBengaliVoice(text, forceStory = false) {
 
   const vs = BOT_CONFIG.voiceSettings || {};
   const styleKey = forceStory ? 'storyteller' : (vs.voiceStyle || 'sweet_melodic');
-  const style = STYLE_PROMPTS[styleKey] || STYLE_PROMPTS.sweet_melodic;
+  const style = singing ? SINGING_STYLE_PROMPT : (STYLE_PROMPTS[styleKey] || STYLE_PROMPTS.sweet_melodic);
   const voice = vs.voiceActor === 'Zephyr' ? 'Zephyr' : 'Kore';
+  const preferFlagship = Boolean(forceStory || singing);
 
-  const attempts = [
-    { model: 'gemini-3.8-flash-tts', timeout: 8000 },
-    { model: 'gemini-3.8-flash-lite-tts', timeout: 8000 },
-  ];
+  const attempts = preferFlagship
+    ? [
+        { model: 'gemini-3.8-flash-tts', timeout: 12000 },
+        { model: 'gemini-3.8-flash-lite-tts', timeout: 11000 },
+      ]
+    : [
+        { model: 'gemini-3.8-flash-lite-tts', timeout: 9000 },
+        { model: 'gemini-3.8-flash-tts', timeout: 10000 },
+      ];
 
   for (const attempt of attempts) {
     if (isModelOnCooldown(attempt.model)) continue;
@@ -477,7 +540,7 @@ async function synthesizeBengaliVoice(text, forceStory = false) {
     }
   }
 
-  return synthesizeViaLiveFallback(bounded, mapLiveVoiceName(vs.voiceActor));
+  return synthesizeViaLiveFallback(bounded, mapLiveVoiceName(vs.voiceActor), singing);
 }
 
 async function convertWavToOggOpus(wavBuffer) {
@@ -485,7 +548,7 @@ async function convertWavToOggOpus(wavBuffer) {
     try {
       const ff = spawn('ffmpeg', [
         '-y', '-f', 'wav', '-i', 'pipe:0',
-        '-c:a', 'libopus', '-b:a', '32k', '-compression_level', '4', '-vbr', 'on', '-application', 'voip',
+        '-c:a', 'libopus', '-b:a', '48k', '-compression_level', '5', '-vbr', 'on', '-application', 'audio',
         '-f', 'ogg', 'pipe:1',
       ]);
       const chunks = [];
@@ -501,11 +564,12 @@ async function convertWavToOggOpus(wavBuffer) {
   });
 }
 
-async function processMessage(text, userName) {
+async function processMessage(text, userName, chatKey = 'default') {
   const cleaned = (text || '').trim().replace(/^(\/[a-zA-Z0-9_]+)@[a-zA-Z0-9_]+/, '$1');
   const lower = cleaned.toLowerCase();
   const active = BOT_CONFIG.rules.filter((r) => r.enabled);
   const vs = BOT_CONFIG.voiceSettings || { voiceReplyEnabled: true, voiceOnlyMode: true, smartAiReplyEnabled: true };
+  const intent = detectVoiceIntent(cleaned);
 
   let replyText = '';
   let buttons = [];
@@ -545,28 +609,35 @@ async function processMessage(text, userName) {
       }
     }
 
+    const history = getChatHistory(chatKey);
     if (!replyText) {
       if (vs.smartAiReplyEnabled && GEMINI_KEY) {
-        const wantsStoryOrLong = /গল্প|story|কাহিনী|বিস্তারিত|বড় করে|রচনা|কবিতা/i.test(cleaned);
-        if (vs.voiceReplyEnabled && !wantsStoryOrLong) {
-          const direct = await generateDirectLiveReply(cleaned, userName, mapLiveVoiceName(vs.voiceActor), vs.voiceStyle);
+        if (vs.voiceReplyEnabled && isPrimaryTtsRateLimited()) {
+          const direct = await generateDirectLiveReply(cleaned, userName, mapLiveVoiceName(vs.voiceActor), vs.voiceStyle, history);
           if (direct) {
             replyText = direct.replyText;
             audioBuffer = direct.audioBuffer;
           }
         }
         if (!replyText) {
-          replyText = (await generateSweetReply(cleaned, userName)) || formatReply(BOT_CONFIG.fallbackMessage, userName, cleaned);
+          replyText = (await generateSweetReply(cleaned, userName, history)) || formatReply(BOT_CONFIG.fallbackMessage, userName, cleaned);
+          if (intent.isSong) {
+            audioTitle = `${BOT_CONFIG.botName} — বাংলা গান`;
+          } else if (intent.isStory) {
+            forceStory = true;
+            audioTitle = `${BOT_CONFIG.botName} — বাংলা গল্প`;
+          }
         }
       } else {
         replyText = formatReply(BOT_CONFIG.fallbackMessage, userName, cleaned);
         buttons = [{ text: 'সাহায্য মেনু', callbackData: '/help' }];
       }
     }
+    appendChatHistory(chatKey, cleaned, replyText);
   }
 
-  if (!audioBuffer && (vs.voiceReplyEnabled || forceStory) && GEMINI_KEY) {
-    audioBuffer = await synthesizeBengaliVoice(replyText, forceStory);
+  if (!audioBuffer && (vs.voiceReplyEnabled || forceStory || intent.isSong) && GEMINI_KEY) {
+    audioBuffer = await synthesizeBengaliVoice(replyText, forceStory, intent.isSong);
   }
 
   return { replyText, buttons, audioBuffer, audioTitle };
@@ -577,7 +648,7 @@ async function processImageMessage(imageBuffer, mimeType, caption, userName) {
   const replyText = await generateSweetImageReply(imageBuffer, mimeType, caption, userName);
   let audioBuffer = null;
   if (vs.voiceReplyEnabled && GEMINI_KEY) {
-    audioBuffer = await synthesizeBengaliVoice(replyText, false);
+    audioBuffer = await synthesizeBengaliVoice(replyText, false, false);
   }
   return {
     replyText,
@@ -632,7 +703,7 @@ async function sendTelegramVoiceOrAudio(chatId, wavBuffer, title, caption, butto
 
 async function deliverReply(chatId, userName, text) {
   void callTelegram('sendChatAction', { chat_id: chatId, action: 'record_voice' });
-  const { replyText, buttons, audioBuffer, audioTitle } = await processMessage(text, userName);
+  const { replyText, buttons, audioBuffer, audioTitle } = await processMessage(text, userName, String(chatId));
   const voiceOnly = BOT_CONFIG.voiceSettings?.voiceOnlyMode !== false;
 
   if (audioBuffer) {

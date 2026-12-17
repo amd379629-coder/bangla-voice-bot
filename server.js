@@ -7,14 +7,21 @@ const app = express();
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '1mb' }));
 
+process.on('unhandledRejection', (err) => {
+  console.error('Unhandled rejection (kept alive):', err);
+});
+process.on('uncaughtException', (err) => {
+  console.error('Uncaught exception (kept alive):', err);
+});
+
 const BOT_TOKEN = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
 const WEBHOOK_SECRET = (process.env.TELEGRAM_WEBHOOK_SECRET || '').trim();
 const GEMINI_KEY = (process.env.GEMINI_API_KEY || '').trim();
 const PORT = Number(process.env.PORT) || 3000;
 
 const BOT_CONFIG = {
-  "botName": "রুতি",
-  "fallbackMessage": "হ্যালো {name}, আমি রুতি! আপনার \"{text}\" বার্তাটি পেয়েছি। যেকোনো প্রশ্ন করুন অথবা \"গল্প: ...\" লিখে পাঠালে আমি মধুর কণ্ঠে পড়ে শোনাব।",
+  "botName": "রকেয়া",
+  "fallbackMessage": "হ্যালো {name}, আমি রকেয়া! আপনার \"{text}\" বার্তাটি পেয়েছি। যেকোনো প্রশ্ন করুন অথবা \"গল্প: ...\" লিখে পাঠালে আমি মধুর কণ্ঠে পড়ে শোনাব।",
   "voiceSettings": {
     "voiceReplyEnabled": true,
     "voiceOnlyMode": true,
@@ -218,6 +225,55 @@ async function generateSweetReply(userMessage, userName) {
   return null;
 }
 
+async function generateSweetImageReply(imageBuffer, mimeType, caption, userName) {
+  if (!GEMINI_KEY) return `হ্যালো ${userName || 'বন্ধু'}, আমি ${BOT_CONFIG.botName}! আপনার ছবিটি পেয়েছি।`;
+  const cleanCaption = (caption || '').trim();
+  const promptText = cleanCaption
+    ? `ইউজার এই ছবিটি পাঠিয়ে লিখেছে: "${cleanCaption}"। ছবিটি ভালোভাবে দেখে ইউজারের কথার উত্তর ও ছবি সম্পর্কে মিষ্টি বাংলায় বলো।`
+    : 'ইউজার তোমাকে এই ছবিটি পাঠিয়েছে। ছবিটিতে কী কী দেখা যাচ্ছে, তা সুন্দর, আন্তরিক ও আকর্ষণীয় বাংলায় বর্ণনা করে বলো।';
+
+  const systemInstruction = `তোমার নাম "${BOT_CONFIG.botName}"। কেউ তোমার নাম জিজ্ঞাসা করলে সবসময় বলবে তোমার নাম "${BOT_CONFIG.botName}"। তুমি একজন অত্যন্ত মিষ্টিভাষী, আকর্ষণীয় ও বুদ্ধিমতী বাংলা তরুণী সহকারী।
+১. ছবিটি মন দিয়ে দেখে প্রাকৃতিক, মধুর ও সহজ-সুন্দর বাংলায় উত্তর দাও।
+২. যে ছবি পাঠিয়েছে তার নাম "${userName || 'বন্ধু'}"।
+৩. ভয়েস যেন দ্রুত তৈরি হয় ও শুনতে দারুণ লাগে, তাই কোনো Markdown চিহ্ন (*, **, #, \` ) ছাড়া ২ থেকে ৩টি সুন্দর ও প্রাণবন্ত বাক্যে উত্তর দাও।`;
+
+  for (const model of ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-3.5-flash-lite']) {
+    try {
+      const interaction = await ai.interactions.create(
+        {
+          model,
+          system_instruction: systemInstruction,
+          input: [
+            {
+              type: 'image',
+              mime_type: mimeType || 'image/jpeg',
+              data: imageBuffer.toString('base64'),
+            },
+            {
+              type: 'text',
+              text: promptText,
+            },
+          ],
+          generation_config: {
+            thinking_level: model === 'gemini-3.5-flash-lite' ? 'minimal' : 'low',
+          },
+          store: false,
+        },
+        {
+          maxRetries: 0,
+          timeout: 15000,
+        },
+      );
+      if (interaction.output_text?.trim()) {
+        return interaction.output_text.trim();
+      }
+    } catch (err) {
+      console.error('Image reply error (' + model + '):', err?.message || err);
+    }
+  }
+  return `হ্যালো ${userName || 'বন্ধু'}, আমি ${BOT_CONFIG.botName}! আপনার ছবিটি পেয়েছি, তবে এই মুহূর্তে ছবিটি বুঝতে সামান্য সমস্যা হয়েছে।`;
+}
+
 async function synthesizeViaLiveFallback(text, voiceName) {
   const pcmChunks = [];
   let sessionRef = null;
@@ -235,7 +291,7 @@ async function synthesizeViaLiveFallback(text, voiceName) {
       config: {
         responseModalities: [Modality.AUDIO],
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } },
-        systemInstruction: 'You are a sweet, captivating, melodic Bengali female voice narrator named রুতি. Read ONLY the exact Bengali text provided by the user aloud naturally in Bengali without adding extra commentary.',
+        systemInstruction: 'You are a sweet, captivating, melodic Bengali female voice narrator named রকেয়া. Read ONLY the exact Bengali text provided by the user aloud naturally in Bengali without adding extra commentary.',
       },
       callbacks: {
         onmessage: (msg) => {
@@ -338,6 +394,7 @@ async function convertWavToOggOpus(wavBuffer) {
       ]);
       const chunks = [];
       ff.stdout.on('data', (c) => chunks.push(c));
+      ff.stdin.on('error', () => {});
       ff.on('error', () => resolve(null));
       ff.on('close', (code) => resolve(code === 0 && chunks.length ? Buffer.concat(chunks) : null));
       ff.stdin.write(wavBuffer);
@@ -409,6 +466,21 @@ async function processMessage(text, userName) {
   return { replyText, buttons, audioBuffer, audioTitle };
 }
 
+async function processImageMessage(imageBuffer, mimeType, caption, userName) {
+  const vs = BOT_CONFIG.voiceSettings || { voiceReplyEnabled: true, voiceOnlyMode: true };
+  const replyText = await generateSweetImageReply(imageBuffer, mimeType, caption, userName);
+  let audioBuffer = null;
+  if (vs.voiceReplyEnabled && GEMINI_KEY) {
+    audioBuffer = await synthesizeBengaliVoice(replyText, false);
+  }
+  return {
+    replyText,
+    buttons: [],
+    audioBuffer,
+    audioTitle: `${BOT_CONFIG.botName} — ছবি দেখে ভয়েস`,
+  };
+}
+
 async function callTelegram(method, payload) {
   if (!BOT_TOKEN) return null;
   const res = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`, {
@@ -424,7 +496,7 @@ async function sendTelegramVoiceOrAudio(chatId, wavBuffer, title, caption, butto
   if (oggBuffer) {
     const form = new FormData();
     form.append('chat_id', String(chatId));
-    form.append('voice', new Blob([new Uint8Array(oggBuffer)], { type: 'audio/ogg' }), 'ruti_voice.ogg');
+    form.append('voice', new Blob([new Uint8Array(oggBuffer)], { type: 'audio/ogg' }), 'rokeya_voice.ogg');
     if (caption && caption.length <= 1024) form.append('caption', caption);
     if (buttons && buttons.length) {
       form.append('reply_markup', JSON.stringify({
@@ -439,7 +511,7 @@ async function sendTelegramVoiceOrAudio(chatId, wavBuffer, title, caption, butto
 
   const audioForm = new FormData();
   audioForm.append('chat_id', String(chatId));
-  audioForm.append('audio', new Blob([new Uint8Array(wavBuffer)], { type: 'audio/wav' }), 'ruti_voice.wav');
+  audioForm.append('audio', new Blob([new Uint8Array(wavBuffer)], { type: 'audio/wav' }), 'rokeya_voice.wav');
   audioForm.append('title', title.slice(0, 64));
   audioForm.append('performer', BOT_CONFIG.botName.slice(0, 64));
   if (caption && caption.length <= 1024) audioForm.append('caption', caption);
@@ -479,6 +551,35 @@ async function deliverReply(chatId, userName, text) {
       chat_id: chatId,
       text: replyText.slice(0, 4096),
       reply_markup: buttons.length ? { inline_keyboard: [buttons.map((b) => ({ text: b.text, callback_data: b.callbackData }))] } : undefined,
+    });
+  }
+}
+
+async function deliverImageReply(chatId, userName, imageBuffer, mimeType, caption) {
+  void callTelegram('sendChatAction', { chat_id: chatId, action: 'record_voice' });
+  const { replyText, buttons, audioBuffer, audioTitle } = await processImageMessage(imageBuffer, mimeType, caption, userName);
+  const voiceOnly = BOT_CONFIG.voiceSettings?.voiceOnlyMode !== false;
+
+  if (audioBuffer) {
+    if (voiceOnly) {
+      await sendTelegramVoiceOrAudio(chatId, audioBuffer, audioTitle, `🎙️ ${BOT_CONFIG.botName}`, buttons);
+      return;
+    }
+
+    const labeledCaption = `🎙️ ${BOT_CONFIG.botName}: ${replyText}`;
+    if (labeledCaption.length <= 1000) {
+      await sendTelegramVoiceOrAudio(chatId, audioBuffer, audioTitle, labeledCaption, buttons);
+    } else {
+      await callTelegram('sendMessage', {
+        chat_id: chatId,
+        text: replyText.slice(0, 4096),
+      });
+      await sendTelegramVoiceOrAudio(chatId, audioBuffer, audioTitle, `🎙️ ${BOT_CONFIG.botName}`);
+    }
+  } else {
+    await callTelegram('sendMessage', {
+      chat_id: chatId,
+      text: replyText.slice(0, 4096),
     });
   }
 }
@@ -560,6 +661,26 @@ app.post('/webhook', async (req, res) => {
         });
         await deliverReply(chatId, userName, tr.output_text?.trim() || 'হ্যালো');
       }
+    } else if (
+      update.message?.chat?.id &&
+      ((Array.isArray(update.message.photo) && update.message.photo.length > 0) ||
+        (update.message.document?.file_id && String(update.message.document.mime_type || '').startsWith('image/')))
+    ) {
+      const chatId = update.message.chat.id;
+      const userName = update.message.from?.first_name || 'বন্ধু';
+      const caption = typeof update.message.caption === 'string' ? update.message.caption : '';
+      const photoArr = Array.isArray(update.message.photo) ? update.message.photo : [];
+      const fileId = photoArr.length > 0 ? photoArr[photoArr.length - 1].file_id : update.message.document.file_id;
+      const mimeType = photoArr.length > 0 ? 'image/jpeg' : (update.message.document.mime_type || 'image/jpeg');
+
+      const f = await callTelegram('getFile', { file_id: fileId });
+      if (f?.ok && f.result?.file_path) {
+        const imgRes = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${f.result.file_path}`);
+        if (imgRes.ok) {
+          const buf = Buffer.from(await imgRes.arrayBuffer());
+          await deliverImageReply(chatId, userName, buf, mimeType, caption);
+        }
+      }
     }
   } catch (err) {
     console.error('Webhook handling error:', err);
@@ -568,9 +689,13 @@ app.post('/webhook', async (req, res) => {
 
 app.listen(PORT, '0.0.0.0', async () => {
   console.log(`${BOT_CONFIG.botName} running on port ${PORT}`);
-  const autoBase = resolvePublicHost(null);
-  if (autoBase) {
-    const hookRes = await registerWebhook(autoBase);
-    console.log('Auto-webhook registration:', hookRes);
+  try {
+    const autoBase = resolvePublicHost(null);
+    if (autoBase) {
+      const hookRes = await registerWebhook(autoBase);
+      console.log('Auto-webhook registration:', hookRes);
+    }
+  } catch (err) {
+    console.error('Auto-webhook error (non-fatal):', err);
   }
 });

@@ -232,8 +232,10 @@ function formatReply(template, userName, originalText) {
 
 function extractStory(text) {
   const trimmed = (text || '').trim();
-  const match = trimmed.match(/^(?:\/story|\/গল্প|গল্প\s*:|পড়ো\s*:|শোনাও\s*:|read\s*:)\s+([\s\S]+)$/i);
+  const match = trimmed.match(/^(?:\/story|\/গল্প|গল্প\s*:|পড়ো\s*:|শোনাও\s*:|read\s*:)\s*([\s\S]+)$/i);
   if (match && match[1].trim().length >= 5) return match[1].trim();
+  const introMatch = trimmed.match(/^[^\n]{0,80}?(?:গল্প\s*:|পড়ে\s*শোনাও\s*:|পরে\s*শুনাও\s*:|শোনাও\s*:)\s*([\s\S]+)$/i);
+  if (introMatch && introMatch[1].trim().length >= 20) return introMatch[1].trim();
   if (!trimmed.startsWith('/') && trimmed.length >= 160) return trimmed;
   return null;
 }
@@ -335,12 +337,86 @@ async function generateSweetImageReply(imageBuffer, mimeType, caption, userName)
   return `হ্যালো ${userName || 'বন্ধু'}, আমি ${BOT_CONFIG.botName}! আপনার ছবিটি পেয়েছি, তবে এই মুহূর্তে ছবিটি বুঝতে সামান্য সমস্যা হয়েছে।`;
 }
 
+function extractWavPcm(wavBuffer) {
+  if (wavBuffer.length > 44 && wavBuffer.subarray(0, 4).toString('ascii') === 'RIFF') {
+    const sampleRate = wavBuffer.readUInt32LE(24) || 24000;
+    const dataIdx = wavBuffer.indexOf(Buffer.from('data'));
+    if (dataIdx !== -1 && dataIdx + 8 <= wavBuffer.length) {
+      const dataLen = wavBuffer.readUInt32LE(dataIdx + 4);
+      const start = dataIdx + 8;
+      const end = dataLen > 0 ? Math.min(wavBuffer.length, start + dataLen) : wavBuffer.length;
+      return { pcm: wavBuffer.subarray(start, end), sampleRate };
+    }
+    return { pcm: wavBuffer.subarray(44), sampleRate };
+  }
+  return { pcm: wavBuffer, sampleRate: 24000 };
+}
+
+function stitchWavBuffers(wavBuffers) {
+  if (!wavBuffers.length) return null;
+  if (wavBuffers.length === 1) return wavBuffers[0];
+  let sampleRate = 24000;
+  const parts = [];
+  for (let i = 0; i < wavBuffers.length; i++) {
+    const extracted = extractWavPcm(wavBuffers[i]);
+    if (i === 0) sampleRate = extracted.sampleRate;
+    parts.push(extracted.pcm);
+    if (i < wavBuffers.length - 1) {
+      const pauseBytes = Math.floor(sampleRate * 0.18) * 2;
+      parts.push(Buffer.alloc(pauseBytes));
+    }
+  }
+  return pcmToWavBuffer(Buffer.concat(parts), sampleRate);
+}
+
+function splitBengaliTextForTts(text, maxChars = 420) {
+  if (text.length <= maxChars) return [text];
+  const segments = text.split(/(?<=[।!?\n])\s+/).map((s) => s.trim()).filter(Boolean);
+  const chunks = [];
+  let current = '';
+
+  const pushOversized = (longPart) => {
+    const words = longPart.split(/\s+/);
+    let buf = '';
+    for (const w of words) {
+      const next = buf ? `${buf} ${w}` : w;
+      if (next.length > maxChars && buf) {
+        chunks.push(buf);
+        buf = w;
+      } else {
+        buf = next;
+      }
+    }
+    if (buf) chunks.push(buf);
+  };
+
+  for (const seg of segments) {
+    if (seg.length > maxChars) {
+      if (current) {
+        chunks.push(current);
+        current = '';
+      }
+      pushOversized(seg);
+      continue;
+    }
+    const candidate = current ? `${current} ${seg}` : seg;
+    if (candidate.length > maxChars) {
+      if (current) chunks.push(current);
+      current = seg;
+    } else {
+      current = candidate;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks.length ? chunks : [text];
+}
+
 async function synthesizeViaLiveFallback(text, voiceName, singing = false) {
   const pcmChunks = [];
   let sessionRef = null;
   const liveInstruction = singing
-    ? 'You are রকেয়া, a crystal-clear, open-throated, non-nasal young Bangladeshi woman from Dhaka. Sing or recite ONLY the exact Bengali lyrics provided by the user with a sweet, melodic, graceful singing cadence and pure standard Bengali pronunciation. Do not add extra words.'
-    : 'You are রকেয়া, a crystal-clear, open-throated, non-nasal young Bangladeshi woman from Dhaka. Speak ONLY the exact Bengali text provided by the user in pure, natural, sweet standard Bengali without any English accent or nasality, and without adding extra words.';
+    ? 'You are রকেয়া, a crystal-clear, open-throated, non-nasal young Bangladeshi woman from Dhaka. Sing or recite ONLY the exact Bengali lyrics provided by the user completely from start to finish with a sweet, melodic, graceful singing cadence and pure standard Bengali pronunciation. Do not stop early and do not add extra words.'
+    : 'You are রকেয়া, a crystal-clear, open-throated, non-nasal young Bangladeshi woman from Dhaka. Read ONLY the exact Bengali text provided by the user completely from the very first word to the very last word in pure, natural, sweet standard Bengali without any English accent or nasality, and without stopping early or adding extra words.';
   return new Promise((resolve) => {
     let settled = false;
     const timer = setTimeout(() => {
@@ -348,7 +424,7 @@ async function synthesizeViaLiveFallback(text, voiceName, singing = false) {
       settled = true;
       try { sessionRef?.close(); } catch {}
       resolve(pcmChunks.length ? pcmToWavBuffer(Buffer.concat(pcmChunks), 24000) : null);
-    }, 14000);
+    }, 45000);
 
     liveAi.live.connect({
       model: 'gemini-4-live',
@@ -428,7 +504,7 @@ async function generateDirectLiveReply(userMessage, userName, voiceName, voiceSt
         replyText: transcript.trim() || `হ্যালো ${userName || 'বন্ধু'}, আমি ${BOT_CONFIG.botName}!`,
         audioBuffer: pcmToWavBuffer(Buffer.concat(pcmChunks), 24000),
       } : null);
-    }, 12000);
+    }, 30000);
 
     liveAi.live.connect({
       model: 'gemini-4-live',
@@ -485,26 +561,15 @@ async function generateDirectLiveReply(userMessage, userName, voiceName, voiceSt
   });
 }
 
-async function synthesizeBengaliVoice(text, forceStory = false, singing = false) {
-  if (!GEMINI_KEY) return null;
-  const cleanText = text.replace(/[*_`#>~]/g, '').replace(/https?:\/\/\S+/g, '').trim();
-  if (!cleanText) return null;
-  const bounded = cleanText.length > 2500 ? `${cleanText.slice(0, 2480)}...` : cleanText;
-
-  const vs = BOT_CONFIG.voiceSettings || {};
-  const styleKey = forceStory ? 'storyteller' : (vs.voiceStyle || 'sweet_melodic');
-  const style = singing ? SINGING_STYLE_PROMPT : (STYLE_PROMPTS[styleKey] || STYLE_PROMPTS.sweet_melodic);
-  const voice = vs.voiceActor === 'Zephyr' ? 'Zephyr' : 'Kore';
-  const preferFlagship = Boolean(forceStory || singing);
-
+async function synthesizeSingleChunk(chunkText, voice, style, preferFlagship, singing, liveVoice) {
   const attempts = preferFlagship
     ? [
-        { model: 'gemini-3.8-flash-tts', timeout: 12000 },
-        { model: 'gemini-3.8-flash-lite-tts', timeout: 11000 },
+        { model: 'gemini-3.8-flash-tts', timeout: 25000 },
+        { model: 'gemini-3.8-flash-lite-tts', timeout: 25000 },
       ]
     : [
-        { model: 'gemini-3.8-flash-lite-tts', timeout: 9000 },
-        { model: 'gemini-3.8-flash-tts', timeout: 10000 },
+        { model: 'gemini-3.8-flash-lite-tts', timeout: 20000 },
+        { model: 'gemini-3.8-flash-tts', timeout: 25000 },
       ];
 
   for (const attempt of attempts) {
@@ -516,7 +581,7 @@ async function synthesizeBengaliVoice(text, forceStory = false, singing = false)
           input: [
             {
               type: 'text',
-              text: bounded,
+              text: chunkText,
               annotations: [{ type: 'speech_metadata', style }],
             },
           ],
@@ -540,7 +605,29 @@ async function synthesizeBengaliVoice(text, forceStory = false, singing = false)
     }
   }
 
-  return synthesizeViaLiveFallback(bounded, mapLiveVoiceName(vs.voiceActor), singing);
+  return synthesizeViaLiveFallback(chunkText, liveVoice, singing);
+}
+
+async function synthesizeBengaliVoice(text, forceStory = false, singing = false) {
+  if (!GEMINI_KEY) return null;
+  const cleanText = text.replace(/[*_`#>~]/g, '').replace(/https?:\/\/\S+/g, '').trim();
+  if (!cleanText) return null;
+  const bounded = cleanText.length > 4500 ? `${cleanText.slice(0, 4480)}...` : cleanText;
+
+  const vs = BOT_CONFIG.voiceSettings || {};
+  const styleKey = forceStory ? 'storyteller' : (vs.voiceStyle || 'sweet_melodic');
+  const style = singing ? SINGING_STYLE_PROMPT : (STYLE_PROMPTS[styleKey] || STYLE_PROMPTS.sweet_melodic);
+  const voice = vs.voiceActor === 'Zephyr' ? 'Zephyr' : 'Kore';
+  const liveVoice = mapLiveVoiceName(vs.voiceActor);
+  const preferFlagship = Boolean(forceStory || singing);
+
+  const chunks = splitBengaliTextForTts(bounded, 420);
+  const wavBuffers = [];
+  for (const chunk of chunks) {
+    const wav = await synthesizeSingleChunk(chunk, voice, style, preferFlagship, singing, liveVoice);
+    if (wav) wavBuffers.push(wav);
+  }
+  return stitchWavBuffers(wavBuffers);
 }
 
 async function convertWavToOggOpus(wavBuffer) {
@@ -556,8 +643,7 @@ async function convertWavToOggOpus(wavBuffer) {
       ff.stdin.on('error', () => {});
       ff.on('error', () => resolve(null));
       ff.on('close', (code) => resolve(code === 0 && chunks.length ? Buffer.concat(chunks) : null));
-      ff.stdin.write(wavBuffer);
-      ff.stdin.end();
+      ff.stdin.end(wavBuffer);
     } catch {
       resolve(null);
     }
@@ -703,7 +789,16 @@ async function sendTelegramVoiceOrAudio(chatId, wavBuffer, title, caption, butto
 
 async function deliverReply(chatId, userName, text) {
   void callTelegram('sendChatAction', { chat_id: chatId, action: 'record_voice' });
-  const { replyText, buttons, audioBuffer, audioTitle } = await processMessage(text, userName, String(chatId));
+  const heartbeat = setInterval(() => {
+    void callTelegram('sendChatAction', { chat_id: chatId, action: 'record_voice' });
+  }, 4000);
+  let result;
+  try {
+    result = await processMessage(text, userName, String(chatId));
+  } finally {
+    clearInterval(heartbeat);
+  }
+  const { replyText, buttons, audioBuffer, audioTitle } = result;
   const voiceOnly = BOT_CONFIG.voiceSettings?.voiceOnlyMode !== false;
 
   if (audioBuffer) {

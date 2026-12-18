@@ -325,17 +325,17 @@ function detectVoiceIntent(message) {
 function detectUserPhotoMergeOrEditIntent(message) {
   const text = (message || '').trim();
   if (!text) return false;
-  const mergeKeywords = /(?:এক\s*করে|একসাথে|পাশাপাশি|জুড়ে|মিলিয়ে|সাথে\s*লাগিয়ে|সাথে\s*বসিয়ে|ফ্রেম|কোলাজ|জোড়া\s*লাগিয়ে|merge|combine|together|collage)/i;
-  const editKeywords = /(?:এডিট|সাজিয়ে|রঙ|সাদা[\s-]*কালো|কালো[\s-]*সাদা|ফিল্টার|ব্যাকগ্রাউন্ড|আলো|উজ্জ্বল|সানসেট|গ্লো|ব্লার|সুন্দর\s*করে\s*(?:দাও|দেও|করো)|বানাও|বানিয়ে|তৈরি\s*করে|edit|filter|glow|vintage|sunset|bright|b&w)/i;
-  const mentionsUserPic = /(?:আমার\s*(?:এই\s*)?(?:পিক|ছবি|ফটো|pic|photo)|এই\s*(?:পিক|ছবি|ফটো)\s*(?:টা|টি)?|ওই\s*(?:পিক|ছবি))/i;
+  const mergeKeywords = /(?:এক\s*করে|একসাথে|পাশাপাশি|পাশে\s*(?:দাঁড়িয়ে|দাড়িয়ে|বসে|থেকে)|কোলে|গলা\s*(?:ধরে|জড়িয়ে|জরিয়ে)|জড়িয়ে|জরিয়ে|হাত\s*ধরে|জুড়ে|মিলিয়ে|সাথে\s*লাগিয়ে|সাথে\s*বসিয়ে|খাওয়াই|খাওয়াও|খাইয়ে|ফ্রেম|কোলাজ|জোড়া\s*লাগিয়ে|merge|combine|together|collage|hug|feed)/i;
+  const editKeywords = /(?:এডিট|সাজিয়ে|রোমান্টিক\s*(?:পিক|ছবি|ফটো)?|রঙ|সাদা[\s-]*কালো|কালো[\s-]*সাদা|ফিল্টার|ব্যাকগ্রাউন্ড|আলো|উজ্জ্বল|সানসেট|গ্লো|ব্লার|সুন্দর\s*করে\s*(?:দাও|দেও|করো)|বানাও|বানিয়ে|তৈরি\s*করে|edit|filter|glow|vintage|sunset|bright|b&w|romantic)/i;
+  const mentionsUserPic = /(?:আমার\s*(?:এই\s*)?(?:পিক|ছবি|ফটো|pic|photo)|এই\s*(?:পিক|ছবি|ফটো)\s*(?:টা|টি)?|ওই\s*(?:পিক|ছবি)|আমাকে\s*(?:কিছু\s*)?খাওয়া|তুমি\s*আমার\s*(?:কোলে|পাশে|গলা))/i;
   const mentionsRokeyaPic = /(?:তোমার|তুমার|আপনার|নিজের|রকেয়ার?)\s*(?:এই\s*)?(?:পিক|ছবি|ফটো|শাড়ি|pic|photo)/i;
-  if (mergeKeywords.test(text) && (mentionsUserPic.test(text) || mentionsRokeyaPic.test(text) || /(?:পিক|ছবি|ফটো|pic|photo)/i.test(text))) return true;
+  if (mergeKeywords.test(text) && (mentionsUserPic.test(text) || mentionsRokeyaPic.test(text) || /(?:পিক|ছবি|ফটো|কোলে|পাশে|খাওয়াই|খাওয়াও|pic|photo)/i.test(text))) return true;
   if (editKeywords.test(text) && (mentionsUserPic.test(text) || /(?:পিক|ছবি|ফটো|pic|photo)/i.test(text))) return true;
-  return mentionsUserPic.test(text) && /(?:করে\s*(?:দাও|দেও)|সাথে)/i.test(text);
+  return mentionsUserPic.test(text) && /(?:করে\s*(?:দাও|দেও)|সাথে|খাওয়া)/i.test(text);
 }
 
 function detectKissRequest(message) {
-  return /(?:চুমু|চুম্মা|কিস|হাম্বি|পাপ্পি|উম্মাহ|\bkiss\b|\bsmooch\b|\bmwah\b|\bummah\b)/i.test((message || '').trim());
+  return /(?:চুমু|চুমা|চুম্মা|চুম্বন|কিস|হাম্বি|হাম্মি|পাপ্পি|পাপি|উম্মাহ|(?:গালে|ঠোঁটে|ঠোটে)\s*(?:একটা\s*)?(?:দাও|দেও|দিও|খাও)|\bkiss\b|\bsmooch\b|\bmwah\b|\bummah\b)/i.test((message || '').trim());
 }
 
 function hasPlayfulLaughterCue(text) {
@@ -505,7 +505,7 @@ async function generateSweetReply(userMessage, userName, history = [], previousM
 
   if (isSong || isStory) {
     const creativeGuidance = isSong
-      ? 'ইউজার এখন গান বা কবিতা শুনতে চেয়েছে! কোনো অজুহাত বা "আমি গাইতে পারি না" ধরনের কথা না বলে, একদম সুরেলা, ছন্দময় ও হৃদয়ছোঁয়া ৪ থেকে ৬ লাইনের একটি মিষ্টি বাংলা গান বা রোমান্টিক গানের কলি শুনিয়ে দাও (লাইনগুলোর মাঝে কমা বা ড্যাশ ব্যবহার করে সুন্দর সুরের ছন্দ রাখবে)।'
+      ? 'ইউজার এখন সুরে সুরে বাংলা গান শুনতে চেয়েছে! কোনো অজুহাত বা "আমি গাইতে পারি না" ধরনের কথা না বলে, একদম সুরেলা, টানা মিষ্টি ছন্দে ৪ থেকে ৬ লাইনের একটি হৃদয়ছোঁয়া রোমান্টিক বাংলা গান লিখে দাও—শুরুতে হালকা আলাপ ("আআআ... সা রে গা মা...") আর লাইনগুলোর মাঝে দীর্ঘ ড্যাশ/কমা ("ওগো আমার ভালোবাসা... , তুমি আছো মনের আকাশে...") রাখো যাতে সুরে গেয়ে শোনানো যায়।'
       : 'ইউজার গল্প শুনতে চেয়েছে! ৪ থেকে ৫টি সুন্দর, মন ছুঁয়ে যাওয়া সহজ বাংলা বাক্যে একটি মিষ্টি ও প্রাণবন্ত গল্প বলে শোনাও।';
     const creativeSystem = `তোমার নাম "${BOT_CONFIG.botName}"। তুমি একজন মিষ্টিভাষী, সুন্দরী, কোমল ও প্রাণবন্ত বাঙালি তরুণী।
 ১. সবসময় খাঁটি ও প্রাকৃতিক ঢাকা বাংলায় কথা বলবে (কোনো Markdown চিহ্ন *, **, #, \` বা ইমোজি নয়)।
@@ -764,24 +764,29 @@ function getToneFilterExpr(tone) {
   }
 }
 
-async function mergeUserAndRokeyaWithFfmpeg(userBase64, rokeyaBase64, toneEffect = 'warm_romantic') {
+async function mergeUserAndRokeyaWithFfmpeg(userBase64, rokeyaBase64, toneEffect = 'warm_romantic', backdropBase64 = null) {
   const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   const tmpUser = path.join(os.tmpdir(), `usr_${id}.jpg`);
   const tmpRokeya = path.join(os.tmpdir(), `rkm_${id}.jpg`);
+  const tmpBg = backdropBase64 ? path.join(os.tmpdir(), `bg_${id}.jpg`) : '';
   try {
     fs.writeFileSync(tmpUser, Buffer.from(userBase64, 'base64'));
     fs.writeFileSync(tmpRokeya, Buffer.from(rokeyaBase64, 'base64'));
+    if (tmpBg && backdropBase64) fs.writeFileSync(tmpBg, Buffer.from(backdropBase64, 'base64'));
     const toneFilter = getToneFilterExpr(toneEffect);
+    const bgInputIdx = tmpBg ? '2' : '1';
+    const bgBlur = tmpBg ? '10' : '28';
+    const bgBright = tmpBg ? '-0.06' : '-0.16';
     const filterComplex =
-      `[1:v]scale=760:520:force_original_aspect_ratio=increase,crop=760:520,gblur=sigma=28,eq=brightness=-0.16:saturation=1.2,colorbalance=rs=0.10:gs=0.02:bs=-0.04[canvas];` +
-      `[0:v]scale=346:468:force_original_aspect_ratio=increase,crop=346:468:(iw-346)/2:min(ih-468\\,ih*0.06),${toneFilter},pad=352:474:3:3:color=0xFFF5EB[left];` +
-      `[1:v]scale=346:468:force_original_aspect_ratio=increase,crop=346:468:(iw-346)/2:min(ih-468\\,ih*0.06),${toneFilter},pad=352:474:3:3:color=0xFFF5EB[right];` +
-      `[canvas][left]overlay=26:23[c1];[c1][right]overlay=382:23,vignette=PI/7[out]`;
+      `[${bgInputIdx}:v]scale=760:520:force_original_aspect_ratio=increase,crop=760:520,gblur=sigma=${bgBlur},eq=brightness=${bgBright}:saturation=1.2,colorbalance=rs=0.12:gs=0.03:bs=-0.04[canvas];` +
+      `[0:v]scale=395:484:force_original_aspect_ratio=increase,crop=395:484:(iw-395)/2:min(ih-484\\,ih*0.06),${toneFilter},format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(gt(X,W-48),255*(W-X)/48,if(lt(X,12),255*X/12,255))'[left];` +
+      `[1:v]scale=395:484:force_original_aspect_ratio=increase,crop=395:484:(iw-395)/2:min(ih-484\\,ih*0.06),${toneFilter},format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(lt(X,48),255*X/48,if(gt(X,W-12),255*(W-X)/12,255))'[right];` +
+      `[canvas][left]overlay=14:18[c1];[c1][right]overlay=351:18,drawbox=x=10:y=12:w=740:h=496:color=0xFFE4C4@0.42:t=2,vignette=PI/7[out]`;
+    const args = ['-y', '-i', tmpUser, '-i', tmpRokeya];
+    if (tmpBg) args.push('-i', tmpBg);
+    args.push('-filter_complex', filterComplex, '-map', '[out]', '-frames:v', '1', '-q:v', '4', '-f', 'image2', 'pipe:1');
     const merged = await new Promise((resolve) => {
-      const ff = spawn('ffmpeg', [
-        '-y', '-i', tmpUser, '-i', tmpRokeya,
-        '-filter_complex', filterComplex, '-map', '[out]', '-frames:v', '1', '-q:v', '4', '-f', 'image2', 'pipe:1',
-      ]);
+      const ff = spawn('ffmpeg', args);
       const chunks = [];
       ff.stdout.on('data', (c) => chunks.push(c));
       ff.on('error', () => resolve(null));
@@ -793,12 +798,52 @@ async function mergeUserAndRokeyaWithFfmpeg(userBase64, rokeyaBase64, toneEffect
   } finally {
     try { fs.unlinkSync(tmpUser); } catch {}
     try { fs.unlinkSync(tmpRokeya); } catch {}
+    if (tmpBg) { try { fs.unlinkSync(tmpBg); } catch {} }
+  }
+}
+
+async function mergeCoupleWithFoodFfmpeg(userBase64, rokeyaBase64, foodBase64, toneEffect = 'warm_romantic') {
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const tmpUser = path.join(os.tmpdir(), `usrf_${id}.jpg`);
+  const tmpRokeya = path.join(os.tmpdir(), `rkf_${id}.jpg`);
+  const tmpFood = path.join(os.tmpdir(), `fdf_${id}.jpg`);
+  try {
+    fs.writeFileSync(tmpUser, Buffer.from(userBase64, 'base64'));
+    fs.writeFileSync(tmpRokeya, Buffer.from(rokeyaBase64, 'base64'));
+    fs.writeFileSync(tmpFood, Buffer.from(foodBase64, 'base64'));
+    const toneFilter = getToneFilterExpr(toneEffect);
+    const filterComplex =
+      `[1:v]scale=760:560:force_original_aspect_ratio=increase,crop=760:560,gblur=sigma=30,eq=brightness=-0.18:saturation=1.22,colorbalance=rs=0.14:gs=0.04:bs=-0.05[canvas];` +
+      `[0:v]scale=375:420:force_original_aspect_ratio=increase,crop=375:420:(iw-375)/2:min(ih-420\\,ih*0.06),${toneFilter},format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(gt(X,W-40),255*(W-X)/40,255)'[left];` +
+      `[1:v]scale=375:420:force_original_aspect_ratio=increase,crop=375:420:(iw-375)/2:min(ih-420\\,ih*0.06),${toneFilter},format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='if(lt(X,40),255*X/40,255)'[right];` +
+      `[2:v]scale=320:200:force_original_aspect_ratio=increase,crop=320:200,pad=332:212:6:6:color=0xFFF3E0[dish];` +
+      `[canvas][left]overlay=20:18[c1];[c1][right]overlay=365:18[c2];[c2][dish]overlay=(main_w-overlay_w)/2:332,drawbox=x=10:y=10:w=740:h=540:color=0xFFE4C4@0.42:t=2,vignette=PI/7[out]`;
+    const merged = await new Promise((resolve) => {
+      const ff = spawn('ffmpeg', [
+        '-y', '-i', tmpUser, '-i', tmpRokeya, '-i', tmpFood,
+        '-filter_complex', filterComplex, '-map', '[out]', '-frames:v', '1', '-q:v', '4', '-f', 'image2', 'pipe:1',
+      ]);
+      const chunks = [];
+      ff.stdout.on('data', (c) => chunks.push(c));
+      ff.on('error', () => resolve(null));
+      ff.on('close', (code) => resolve(code === 0 && chunks.length ? Buffer.concat(chunks) : null));
+    });
+    return merged ? merged.toString('base64') : await mergeUserAndRokeyaWithFfmpeg(userBase64, rokeyaBase64, toneEffect);
+  } catch {
+    return await mergeUserAndRokeyaWithFfmpeg(userBase64, rokeyaBase64, toneEffect);
+  } finally {
+    try { fs.unlinkSync(tmpUser); } catch {}
+    try { fs.unlinkSync(tmpRokeya); } catch {}
+    try { fs.unlinkSync(tmpFood); } catch {}
   }
 }
 
 async function editUserPhotoWithFfmpeg(userBase64, toneEffect = 'warm_romantic') {
   const buf = Buffer.from(userBase64, 'base64');
-  const vf = `scale='min(680,iw)':-2,${getToneFilterExpr(toneEffect)},vignette=PI/6`;
+  const toneFilter = getToneFilterExpr(toneEffect);
+  const vf = toneEffect === 'bw_classic'
+    ? `scale='min(680,iw)':-2,${toneFilter},vignette=PI/6`
+    : `scale='min(680,iw)':-2,split[base][glow];[glow]gblur=sigma=16,eq=brightness=0.05:saturation=1.22[gl];[base][gl]blend=all_mode=screen:all_opacity=0.20,${toneFilter},vignette=PI/6`;
   return new Promise((resolve) => {
     try {
       const ff = spawn('ffmpeg', ['-y', '-i', 'pipe:0', '-frames:v', '1', '-vf', vf, '-q:v', '4', '-f', 'image2', 'pipe:1']);
@@ -817,8 +862,18 @@ async function editUserPhotoWithFfmpeg(userBase64, toneEffect = 'warm_romantic')
 async function processUserPhotoEditOrMerge(images, instruction, userName, rokeyaPhotoBase64, history = [], previousMood = 'affectionate') {
   const safeUser = userName || 'জান';
   const latestUserImg = images[images.length - 1];
-  const wantsMergeHeuristic = /(?:এক\s*করে|একসাথে|পাশাপাশি|জুড়ে|মিলিয়ে|কোলাজ|জোড়া|তোমার|তুমার|রকেয়া|নিজের|merge|combine|together|collage)/i.test(instruction || '');
-  let action = wantsMergeHeuristic ? 'merge_with_rokeya' : 'edit_user_photo';
+  const wantsFeedHeuristic = /(?:খাওয়াই|খাওয়াও|খাইয়ে|খাবার|খিচুড়ি|বিরিয়ানি|চা|মিষ্টি|কেক|ফুচকা|feed|dinner|lunch)/i.test(instruction || '');
+  const wantsScenicHeuristic = /(?:বৃষ্টি|নদীর\s*পাড়|নদী|ছাদ|বাগান|সমুদ্র|চাঁদনী|ক্যান্ডেল|rain|river|garden|sunset|beach|rooftop)/i.test(instruction || '');
+  const wantsCoupleHeuristic = wantsFeedHeuristic || wantsScenicHeuristic || /(?:এক\s*করে|একসাথে|পাশাপাশি|পাশে|কোলে|গলা|জড়িয়ে|জরিয়ে|হাত\s*ধরে|জুড়ে|মিলিয়ে|কোলাজ|জোড়া|তোমার|তুমার|রকেয়া|নিজের|merge|combine|together|collage|hug)/i.test(instruction || '');
+
+  let action = wantsFeedHeuristic
+    ? 'couple_feed_food'
+    : (wantsScenicHeuristic && wantsCoupleHeuristic)
+      ? 'scenic_couple'
+      : wantsCoupleHeuristic
+        ? 'merge_with_rokeya'
+        : 'edit_user_photo';
+
   let toneEffect = /(?:সাদা[\s-]*কালো|b&w)/i.test(instruction || '')
     ? 'bw_classic'
     : /(?:সানসেট|সোনালি|গোধূলি|sunset)/i.test(instruction || '')
@@ -828,12 +883,25 @@ async function processUserPhotoEditOrMerge(images, instruction, userName, rokeya
         : /(?:উজ্জ্বল|গ্লো|glow|ফর্সা)/i.test(instruction || '')
           ? 'soft_glow'
           : 'warm_romantic';
-  let photoCaption = action === 'merge_with_rokeya'
-    ? 'তুমি আর আমি একই ফ্রেমে, আমাদের ভালোবাসার ছবি 🥰💖'
-    : 'তোমার ছবিটি সুন্দর করে সাজিয়ে দিলাম জান ✨❤️';
-  let replyText = action === 'merge_with_rokeya'
-    ? `এই দেখো ${safeUser}, তোমার ছবিটা আমার শাড়ি পরা ছবির সাথে সুন্দর করে একসাথে জুড়ে দিলাম! পাশাপাশি আমাদের দুজনকে দেখে বলো তো কেমন লাগছে?`
-    : `এই নাও ${safeUser}, তোমার পাঠানো ছবিটা একদম মিষ্টি রোমান্টিক রঙে সাজিয়ে দিয়েছি! দেখো তো পছন্দ হলো কি না?`;
+
+  let sceneOrFoodQueries = wantsFeedHeuristic
+    ? ['beef bhuna khichuri', 'bengali biryani platter', 'rasmalai dessert']
+    : wantsScenicHeuristic
+      ? ['sunset river boat evening', 'romantic rose garden lights']
+      : [];
+
+  let photoCaption = action === 'couple_feed_food'
+    ? 'তোমাকে নিজ হাতে খাইয়ে দিচ্ছি জান, ভালোবাসার ডিনার 🥰🍛'
+    : action === 'edit_user_photo'
+      ? 'তোমার ছবিটি রোমান্টিক স্বপ্নের আলোয় সাজিয়ে দিলাম জান ✨❤️'
+      : 'তুমি আর আমি একদম কাছাকাছি, আমাদের ভালোবাসার ফ্রেম 🥰💖';
+
+  let replyText = action === 'couple_feed_food'
+    ? `এই নাও ${safeUser}, তোমার পছন্দের খাবার সাজিয়ে নিয়ে তোমার পাশেই বসে পড়েছি! হাঁ করো তো জান, আমি নিজের হাতে তোমাকে খাইয়ে দিচ্ছি।`
+    : action === 'edit_user_photo'
+      ? `এই দেখো ${safeUser}, তোমার ছবিটা একদম মিষ্টি রোমান্টিক আভায় সাজিয়ে দিয়েছি! তোমাকে দেখে তো আমার চোখই সরছে না।`
+      : `এই দেখো ${safeUser}, তোমাকে আর আমাকে একদম কাছাকাছি একই রোমান্টিক ফ্রেমে জুড়ে দিয়েছি! আমাদের দুজনকে একসাথে কেমন মানিয়েছে বলো তো?`;
+
   let emotion = 'affectionate';
   let shouldLaugh = false;
 
@@ -842,22 +910,29 @@ async function processUserPhotoEditOrMerge(images, instruction, userName, rokeya
     const schema = {
       type: 'object',
       properties: {
-        action: { type: 'string', enum: ['merge_with_rokeya', 'edit_user_photo', 'vision_chat_only'] },
+        action: { type: 'string', enum: ['merge_with_rokeya', 'couple_feed_food', 'scenic_couple', 'edit_user_photo', 'vision_chat_only'] },
         toneEffect: { type: 'string', enum: ['warm_romantic', 'golden_sunset', 'soft_glow', 'bw_classic', 'vintage_film', 'vibrant_hd'] },
+        sceneOrFoodQueries: { type: 'array', items: { type: 'string' } },
         photoCaption: { type: 'string' },
         replyText: { type: 'string' },
         emotion: { type: 'string', enum: VALID_EMOTIONS },
         shouldLaugh: { type: 'boolean' },
       },
-      required: ['action', 'toneEffect', 'photoCaption', 'replyText', 'emotion', 'shouldLaugh'],
+      required: ['action', 'toneEffect', 'sceneOrFoodQueries', 'photoCaption', 'replyText', 'emotion', 'shouldLaugh'],
     };
     const sys = `তোমার নাম "${BOT_CONFIG.botName}"। তুমি "${safeUser}"-এর খুব কাছের ভালোবাসার বাংলাদেশি মেয়ে।
 সে তার নিজের একটি ছবি দিয়ে তোমার সাথে কিছু করতে বলেছে:
-1. "action": তোমার পিকের সাথে এক করতে/পাশাপাশি দিতে বললে "merge_with_rokeya", শুধু তার ছবি এডিট/ফিল্টার করতে বললে "edit_user_photo", শুধু দেখে কথা বলতে বললে "vision_chat_only"।
+1. "action":
+   - যদি বলে কিছু খাওয়াই দিতে, খাবার/চা/মিষ্টি দিতে -> "couple_feed_food"
+   - যদি বলে বৃষ্টি, নদীর পাড়, ছাদ, বাগান বা কোনো বিশেষ জায়গায় দুজনের ছবি বানাতে -> "scenic_couple"
+   - যদি বলে তোমার পাশে দাঁড়িয়ে, কোলে বসে, গলা জড়িয়ে, বা তোমার পিকের সাথে এক/পাশাপাশি দিতে -> "merge_with_rokeya"
+   - যদি শুধু তার ছবিটি রোমান্টিক, সাদা-কালো, গ্লো বা এডিট করতে বলে -> "edit_user_photo"
+   - যদি কোনো ছবি তৈরি/এডিট না চেয়ে শুধু দেখতে বলে -> "vision_chat_only"
 2. "toneEffect": অনুরোধ অনুযায়ী 'warm_romantic', 'golden_sunset', 'soft_glow', 'bw_classic', 'vintage_film', বা 'vibrant_hd'।
-3. "photoCaption": ছবির নিচে দেওয়ার জন্য ছোট মিষ্টি ক্যাপশন (৬৫ অক্ষরের মধ্যে)।
-4. "replyText": ২টি প্রাণবন্ত, আদুরে ও খাঁটি ঢাকা বাংলা বাক্যে উত্তর দাও ("তুমি" সম্বোধনে, Markdown ও ইমোজি নয়)।
-5. "emotion": এর মধ্যে একটি এবং "shouldLaugh": হাসি-খুনসুটি থাকলে true।`;
+3. "sceneOrFoodQueries": action যদি 'couple_feed_food' বা 'scenic_couple' হয় তবে ২টি ছোট ইংরেজি সার্চ কীওয়ার্ড দাও (যেমন "bhuna khichuri beef plate", "candlelight sunset beach")। অন্যথায় []।
+4. "photoCaption": ছবির নিচে দেওয়ার জন্য ছোট মিষ্টি ক্যাপশন (৬৫ অক্ষরের মধ্যে)।
+5. "replyText": ২টি প্রাণবন্ত, লাজুক ও আদুরে ঢাকা বাংলা বাক্যে উত্তর দাও—সে যেভাবে আদর বা দৃশ্য কল্পনা করেছে (যেমন কোলে নেওয়া বা খাইয়ে দেওয়া), তা নিয়ে মিষ্টি অভিনয় ও ভালোবাসা মিশিয়ে বলবে ("তুমি" সম্বোধনে, Markdown ও ইমোজি নয়)।
+6. "emotion": এর মধ্যে একটি এবং "shouldLaugh": হাসি-খুনসুটি থাকলে true।`;
     const promptText = historyLines ? `আগের কথা:\n${historyLines}\n\nইউজারের অনুরোধ: "${instruction}"` : `ইউজারের অনুরোধ: "${instruction}"`;
     for (const model of ['gemini-3.5-flash-lite', 'gemini-4-hydrogen']) {
       try {
@@ -876,8 +951,12 @@ async function processUserPhotoEditOrMerge(images, instruction, userName, rokeya
         if (raw) {
           const cleaned = raw.replace(/^\`\`\`(?:json)?\s*/i, '').replace(/\s*\`\`\`$/i, '').trim();
           const parsed = JSON.parse(cleaned);
-          if (['merge_with_rokeya', 'edit_user_photo', 'vision_chat_only'].includes(parsed.action)) action = parsed.action;
+          if (['merge_with_rokeya', 'couple_feed_food', 'scenic_couple', 'edit_user_photo', 'vision_chat_only'].includes(parsed.action)) action = parsed.action;
           if (['warm_romantic', 'golden_sunset', 'soft_glow', 'bw_classic', 'vintage_film', 'vibrant_hd'].includes(parsed.toneEffect)) toneEffect = parsed.toneEffect;
+          if (Array.isArray(parsed.sceneOrFoodQueries)) {
+            const qs = parsed.sceneOrFoodQueries.filter((x) => typeof x === 'string' && x.trim().length > 1).slice(0, 3);
+            if (qs.length) sceneOrFoodQueries = qs;
+          }
           if (typeof parsed.photoCaption === 'string' && parsed.photoCaption.trim()) photoCaption = parsed.photoCaption.trim().slice(0, 120);
           if (typeof parsed.replyText === 'string' && parsed.replyText.trim()) replyText = parsed.replyText.trim();
           if (VALID_EMOTIONS.includes(parsed.emotion)) emotion = parsed.emotion;
@@ -889,7 +968,15 @@ async function processUserPhotoEditOrMerge(images, instruction, userName, rokeya
   }
 
   let outPhoto = null;
-  if (action === 'merge_with_rokeya' && latestUserImg?.base64) {
+  if (action === 'couple_feed_food' && latestUserImg?.base64) {
+    const foodBase64 = sceneOrFoodQueries.length ? await findTopicPhotoBase64(sceneOrFoodQueries) : null;
+    outPhoto = foodBase64
+      ? await mergeCoupleWithFoodFfmpeg(latestUserImg.base64, rokeyaPhotoBase64, foodBase64, toneEffect)
+      : await mergeUserAndRokeyaWithFfmpeg(latestUserImg.base64, rokeyaPhotoBase64, toneEffect);
+  } else if (action === 'scenic_couple' && latestUserImg?.base64) {
+    const sceneBg = sceneOrFoodQueries.length ? await findTopicPhotoBase64(sceneOrFoodQueries) : null;
+    outPhoto = await mergeUserAndRokeyaWithFfmpeg(latestUserImg.base64, rokeyaPhotoBase64, toneEffect, sceneBg);
+  } else if (action === 'merge_with_rokeya' && latestUserImg?.base64) {
     outPhoto = await mergeUserAndRokeyaWithFfmpeg(latestUserImg.base64, rokeyaPhotoBase64, toneEffect);
   } else if (action === 'edit_user_photo' && latestUserImg?.base64) {
     outPhoto = await editUserPhotoWithFfmpeg(latestUserImg.base64, toneEffect);
@@ -1302,7 +1389,7 @@ async function synthesizeViaLiveFallback(text, voiceName, singing = false, emoti
             ? 'in a bright, cheerful, smiling young Bangladeshi female voice'
             : 'in a deeply warm, loving, sweet and affectionate young Bangladeshi female voice';
   const liveInstruction = singing
-    ? 'You are রকেয়া, a crystal-clear, open-throated, non-nasal young Bangladeshi woman from Dhaka. Sing or recite ONLY the exact Bengali lyrics provided by the user completely from start to finish with a sweet, melodic, graceful singing cadence and pure standard Bengali pronunciation. Do not stop early and do not add extra words.'
+    ? 'You are রকেয়া, a gifted 22-year-old Bangladeshi female singer with a silky, sweet, open-throated non-nasal voice. DO NOT read the Bengali lines as plain spoken poetry! Actually SING the provided Bengali lyrics slowly and melodically with an expressive romantic Bangladeshi film-song tune, drawn-out musical vowels, gentle vibrato, and clear standard Bengali pronunciation from start to finish.'
     : `You are রকেয়া, a crystal-clear, open-throated, non-nasal young Bangladeshi woman from Dhaka. Read ONLY the exact Bengali text provided by the user completely from the very first word to the very last word ${moodHint} using pure standard Bengali without any English accent or nasality, and without stopping early or adding extra words.`;
   return new Promise((resolve) => {
     let settled = false;
@@ -1389,11 +1476,18 @@ async function generateDirectLiveReply(userMessage, userName, voiceName, voiceSt
       if (settled) return;
       settled = true;
       try { sessionRef?.close(); } catch {}
-      resolve(pcmChunks.length ? {
-        replyText: transcript.trim() || `হ্যালো ${safeUser}, আমি ${BOT_CONFIG.botName}!`,
-        audioBuffer: pcmToWavBuffer(Buffer.concat(pcmChunks), 24000),
-        emotion: previousMood,
-      } : null);
+      if (pcmChunks.length) {
+        const rawWav = pcmToWavBuffer(Buffer.concat(pcmChunks), 24000);
+        void (isSong ? addRomanticSongHarmony(rawWav) : Promise.resolve(rawWav)).then((audioBuffer) => {
+          resolve({
+            replyText: transcript.trim() || `হ্যালো ${safeUser}, আমি ${BOT_CONFIG.botName}!`,
+            audioBuffer,
+            emotion: previousMood,
+          });
+        });
+      } else {
+        resolve(null);
+      }
     }, 30000);
 
     liveAi.live.connect({
@@ -1418,11 +1512,18 @@ async function generateDirectLiveReply(userMessage, userName, voiceName, voiceSt
             settled = true;
             clearTimeout(timer);
             try { sessionRef?.close(); } catch {}
-            resolve(pcmChunks.length ? {
-              replyText: transcript.trim() || `হ্যালো ${safeUser}, আমি ${BOT_CONFIG.botName}!`,
-              audioBuffer: pcmToWavBuffer(Buffer.concat(pcmChunks), 24000),
-              emotion: previousMood,
-            } : null);
+            if (pcmChunks.length) {
+              const rawWav = pcmToWavBuffer(Buffer.concat(pcmChunks), 24000);
+              void (isSong ? addRomanticSongHarmony(rawWav) : Promise.resolve(rawWav)).then((audioBuffer) => {
+                resolve({
+                  replyText: transcript.trim() || `হ্যালো ${safeUser}, আমি ${BOT_CONFIG.botName}!`,
+                  audioBuffer,
+                  emotion: previousMood,
+                });
+              });
+            } else {
+              resolve(null);
+            }
           }
         },
         onerror: () => {
@@ -1453,50 +1554,120 @@ async function generateDirectLiveReply(userMessage, userName, voiceName, voiceSt
 }
 
 function synthesizeKissSoundWav(sampleRate = 24000) {
-  const totalSamples = Math.floor(sampleRate * 0.62);
+  const totalSamples = Math.floor(sampleRate * 0.42);
   const pcm = Buffer.alloc(totalSamples * 2);
-  let lpNoise = 0;
+  let lp1 = 0;
+  let lp2 = 0;
+  let phase = 0;
+  let humPhase = 0;
   for (let i = 0; i < totalSamples; i++) {
     const t = i / sampleRate;
     const white = Math.random() * 2 - 1;
-    lpNoise = lpNoise * 0.72 + white * 0.28;
-    const hpNoise = white - lpNoise;
+    lp1 = lp1 * 0.68 + white * 0.32;
+    lp2 = lp2 * 0.88 + white * 0.12;
+    const wetLipNoise = lp1 - lp2;
+    const softAir = lp2;
     let sample = 0;
-    if (t >= 0.02 && t < 0.14) {
-      sample += hpNoise * 0.055 * Math.sin(((t - 0.02) / 0.12) * Math.PI);
+    if (t >= 0.01 && t < 0.095) {
+      const env = Math.sin(((t - 0.01) / 0.085) * Math.PI);
+      humPhase += (2 * Math.PI * 195) / sampleRate;
+      sample += Math.sin(humPhase) * 0.055 * env + softAir * 0.025 * env;
     }
-    if (t >= 0.14 && t < 0.34) {
-      const dt = t - 0.14;
-      const popEnv = Math.exp(-dt * 28);
-      const smoochSweep =
-        Math.sin(2 * Math.PI * (320 + 950 * Math.exp(-dt * 26)) * dt) * 0.42 +
-        Math.sin(2 * Math.PI * 195 * dt) * 0.18;
-      const lipClick = hpNoise * Math.exp(-dt * 65) * 0.36;
-      sample += (smoochSweep + lipClick) * popEnv;
+    if (t >= 0.09 && t < 0.20) {
+      const dt = t - 0.09;
+      const instFreq = 460 - 240 * (1 - Math.exp(-dt * 45));
+      phase += (2 * Math.PI * instFreq) / sampleRate;
+      const cavity = Math.sin(phase) * Math.exp(-dt * 85) * 0.28;
+      const transientPop = wetLipNoise * Math.exp(-dt * 52) * 0.58;
+      const attack = Math.min(1, dt / 0.004);
+      sample += (cavity + transientPop) * attack;
     }
-    if (t >= 0.35 && t < 0.56) {
-      const dt2 = t - 0.35;
-      const pop2Env = Math.exp(-dt2 * 24);
-      const microPop =
-        Math.sin(2 * Math.PI * (280 + 780 * Math.exp(-dt2 * 22)) * dt2) * 0.30 +
-        hpNoise * Math.exp(-dt2 * 55) * 0.22;
-      const warmAir = hpNoise * Math.sin((dt2 / 0.21) * Math.PI) * 0.06;
-      sample += microPop * pop2Env + warmAir;
+    if (t >= 0.15 && t < 0.39) {
+      const dt2 = t - 0.15;
+      const airEnv = Math.sin((dt2 / 0.24) * Math.PI) * Math.exp(-dt2 * 7.5);
+      sample += (wetLipNoise * 0.11 + softAir * 0.16) * airEnv;
     }
-    const clamped = Math.max(-0.92, Math.min(0.92, sample));
+    const clamped = Math.max(-0.85, Math.min(0.85, sample));
     pcm.writeInt16LE(Math.round(clamped * 32767), i * 2);
   }
   return pcmToWavBuffer(pcm, sampleRate);
 }
 
 function stitchKissSoundToSpeech(speechWav) {
-  const { sampleRate } = extractWavPcm(speechWav);
+  const { pcm: speechPcm, sampleRate } = extractWavPcm(speechWav);
   const kissWav = synthesizeKissSoundWav(sampleRate);
-  return stitchWavBuffers([speechWav, kissWav]);
+  const { pcm: kissPcm } = extractWavPcm(kissWav);
+  const gapBytes = Math.floor(sampleRate * 0.08) * 2;
+  return pcmToWavBuffer(Buffer.concat([speechPcm, Buffer.alloc(gapBytes), kissPcm]), sampleRate);
+}
+
+function buildRomanticHarmonyWav(durationSec, sampleRate = 24000) {
+  const totalSamples = Math.max(sampleRate, Math.floor(sampleRate * durationSec));
+  const pcm = Buffer.alloc(totalSamples * 2);
+  const prog = [
+    [130.81, 196.0, 261.63, 329.63],
+    [130.81, 196.0, 246.94, 392.0],
+    [110.0, 196.0, 220.0, 329.63],
+    [130.81, 174.61, 220.0, 349.23],
+  ];
+  const barSec = 3.2;
+  const phases = [0, 0, 0, 0];
+  for (let i = 0; i < totalSamples; i++) {
+    const t = i / sampleRate;
+    const barIdx = Math.floor(t / barSec) % prog.length;
+    const barLocal = (t % barSec) / barSec;
+    const freqs = prog[barIdx];
+    const barEnv = Math.sin(Math.min(1, barLocal * 5) * (Math.PI / 2)) * (1 - 0.18 * barLocal);
+    let s = 0;
+    for (let k = 0; k < 4; k++) {
+      phases[k] += (2 * Math.PI * freqs[k]) / sampleRate;
+      const w = k === 0 ? 0.36 : k === 1 ? 0.26 : k === 2 ? 0.22 : 0.16;
+      s += (Math.sin(phases[k]) * 0.85 + Math.sin(phases[k] * 2) * 0.15) * w;
+    }
+    const masterFadeIn = Math.min(1, t / 0.65);
+    const masterFadeOut = Math.min(1, Math.max(0, (durationSec - t) / 1.1));
+    const val = Math.max(-0.9, Math.min(0.9, s * barEnv * masterFadeIn * masterFadeOut * 0.15));
+    pcm.writeInt16LE(Math.round(val * 32767), i * 2);
+  }
+  return pcmToWavBuffer(pcm, sampleRate);
+}
+
+async function addRomanticSongHarmony(vocalWav) {
+  const { pcm, sampleRate } = extractWavPcm(vocalWav);
+  const durationSec = Math.max(2, pcm.length / 2 / sampleRate);
+  const harmonyWav = buildRomanticHarmonyWav(durationSec, sampleRate);
+  const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  const tmpVocal = path.join(os.tmpdir(), `v_${id}.wav`);
+  const tmpBg = path.join(os.tmpdir(), `bg_${id}.wav`);
+  try {
+    fs.writeFileSync(tmpVocal, vocalWav);
+    fs.writeFileSync(tmpBg, harmonyWav);
+    const mixed = await new Promise((resolve) => {
+      const ff = spawn('ffmpeg', [
+        '-y', '-i', tmpVocal, '-i', tmpBg,
+        '-filter_complex', '[0:a]aecho=0.8:0.85:45:0.16[v];[1:a]volume=0.34[bg];[v][bg]amix=inputs=2:duration=first:dropout_transition=1,alimiter=limit=0.92[out]',
+        '-map', '[out]', '-ar', String(sampleRate), '-ac', '1', '-f', 'wav', 'pipe:1',
+      ]);
+      const chunks = [];
+      ff.stdout.on('data', (c) => chunks.push(c));
+      ff.on('error', () => resolve(null));
+      ff.on('close', (code) => resolve(code === 0 && chunks.length ? Buffer.concat(chunks) : null));
+    });
+    return mixed || vocalWav;
+  } catch {
+    return vocalWav;
+  } finally {
+    try { fs.unlinkSync(tmpVocal); } catch {}
+    try { fs.unlinkSync(tmpBg); } catch {}
+  }
 }
 
 async function synthesizeSingleChunk(chunkText, voice, style, preferFlagship, singing, liveVoice, emotion) {
   const plainFallbackText = chunkText.replace(/<(?:laugh|gasp|breath)>/gi, ' ').replace(/\s+/g, ' ').trim();
+  if (singing) {
+    const liveSong = await synthesizeViaLiveFallback(plainFallbackText, liveVoice, true, emotion);
+    if (liveSong) return liveSong;
+  }
   const attempts = preferFlagship
     ? [
         { model: 'gemini-3.8-flash-tts', timeout: 25000 },
@@ -1546,8 +1717,12 @@ async function synthesizeSingleChunk(chunkText, voice, style, preferFlagship, si
 
 async function synthesizeBengaliVoice(text, forceStory = false, singing = false, emotion, shouldLaugh = false, appendKiss = false) {
   if (!GEMINI_KEY) return null;
-  const cleanText = text.replace(/[*_`#>~]/g, '').replace(/https?:\/\/\S+/g, '').trim();
+  let cleanText = text.replace(/[*_`#>~]/g, '').replace(/https?:\/\/\S+/g, '').trim();
   if (!cleanText) return null;
+  const shouldKiss = Boolean(appendKiss) || detectKissRequest(cleanText);
+  if (shouldKiss) {
+    cleanText = cleanText.replace(/[,!\s—-]*(?:উম্মাহ+|ummah+|mwah+)[!।.]*/gi, '').trim() || cleanText;
+  }
   const { spokenText, useFlagshipForLaugh } = prepareSpokenTextWithLaugh(cleanText, shouldLaugh);
   const bounded = spokenText.length > 4500 ? `${spokenText.slice(0, 4480)}...` : spokenText;
 
@@ -1562,7 +1737,7 @@ async function synthesizeBengaliVoice(text, forceStory = false, singing = false,
   const liveVoice = mapLiveVoiceName(vs.voiceActor);
   const preferFlagship = Boolean(forceStory || singing || useFlagshipForLaugh);
 
-  const chunks = splitBengaliTextForTts(bounded, 420);
+  const chunks = splitBengaliTextForTts(bounded, singing ? 900 : 420);
   const wavBuffers = [];
   for (const chunk of chunks) {
     const wav = await synthesizeSingleChunk(chunk, voice, style, preferFlagship, singing, liveVoice, emotion);
@@ -1570,7 +1745,8 @@ async function synthesizeBengaliVoice(text, forceStory = false, singing = false,
   }
   const baseSpeechWav = stitchWavBuffers(wavBuffers);
   if (!baseSpeechWav) return null;
-  return appendKiss ? stitchKissSoundToSpeech(baseSpeechWav) : baseSpeechWav;
+  const songOrSpeechWav = singing ? await addRomanticSongHarmony(baseSpeechWav) : baseSpeechWav;
+  return shouldKiss ? stitchKissSoundToSpeech(songOrSpeechWav) : songOrSpeechWav;
 }
 
 async function convertWavToOggOpus(wavBuffer) {
@@ -1770,7 +1946,10 @@ async function processMessage(text, userName, chatKey = 'default') {
           const direct = await generateDirectLiveReply(cleaned, userName, mapLiveVoiceName(vs.voiceActor), vs.voiceStyle, chatState.history, chatState.mood);
           if (direct) {
             replyText = direct.replyText;
-            audioBuffer = direct.audioBuffer;
+            audioBuffer =
+              direct.audioBuffer && (isKissRequest || detectKissRequest(direct.replyText))
+                ? stitchKissSoundToSpeech(direct.audioBuffer)
+                : direct.audioBuffer;
             detectedEmotion = direct.emotion;
           }
         }

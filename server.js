@@ -523,8 +523,12 @@ async function generateSweetReply(userMessage, userName, history = [], previousM
   const continuityBlock = lastAssistantTurn
     ? `সর্বশেষ কথা যেখানে থেমেছিল:${lastUserTurn ? `\n- ${safeUser} বলেছিল: "${lastUserTurn.text}"` : ''}\n- তুমি (${BOT_CONFIG.botName}) সর্বশেষ বলেছিলে: "${lastAssistantTurn.text}"\n\nএখন (যত সময় পরই হোক) ${safeUser} ঠিক তার পরের মেসেজ দিয়েছে: "${userMessage}"`
     : `${safeUser} তোমাকে বলেছে: "${userMessage}"`;
+  const effectivePrevMoodLabel =
+    previousMood === 'playful_angry' && !detectAngryTrigger(userMessage)
+      ? 'স্বাভাবিক ও একটু শান্ত (আগের রাগ কমেছে)'
+      : (EMOTION_LABELS_BN[previousMood] || 'আদর ও সোহাগ');
   const inputText = historyLines
-    ? `আগের পূর্ণ কথোপকথন:\n${historyLines}\n\nবর্তমান পরিস্থিতি (মনের অবস্থা: ${EMOTION_LABELS_BN[previousMood] || 'আদর ও সোহাগ'}):\n${continuityBlock}`
+    ? `আগের পূর্ণ কথোপকথন:\n${historyLines}\n\nবর্তমান পরিস্থিতি (মনের অবস্থা: ${effectivePrevMoodLabel}):\n${continuityBlock}`
     : continuityBlock;
 
   if (isSong || isStory) {
@@ -565,7 +569,7 @@ async function generateSweetReply(userMessage, userName, history = [], previousM
       ? `\n\nবিশেষ মুহূর্ত: "${safeUser}" এখন তোমার ${laughReq.shyLaugh ? 'লাজুক ও মিষ্টি' : 'খিলখিল'} হাসি শুনতে চেয়েছে! তাই "shouldLaugh": true সেট করবে এবং মুখে কখনো "হিহিহি" বা "হাহাহা" লিখবে না (কারণ ভয়েসে আসল মেয়ের হাসির শব্দ যোগ হবে), শুধু লজ্জা-মাখা মিষ্টি ১-২টি বাংলা বাক্যে আদুরে উত্তর দাও (যেমন: "তুমি এমন করে বললে আমার ভীষণ লজ্জা লাগে গো, থাক আর ক্ষেপিও না!")।`
       : '';
   const angryHint = isAngry
-    ? `\n\nবিশেষ মুহূর্ত: "${safeUser}" এখন তোমাকে রাগিয়ে দিয়েছে বা রাগ/চিল্লানো দেখতে চাইছে! তাই "emotion": "playful_angry" এবং "shouldLaugh": false সেট করো, আর একদম আসল বাংলাদেশি মেয়ের মতো গলা উঁচু করে, চিলাই চিলাই, কড়া অভিমান ও ঝাঁঝালো বকার সুরে উত্তর দাও! (যেমন: "এই! কী বললে তুমি আবার বলো তো! এত সাহস তোমার, এখনই আমাকে খেপাচ্ছ কেন? দাঁড়াও আমি আজকে কারও সাথে কথাই বলব না!") — বিস্ময়চিহ্ন (!) ব্যবহার করো যাতে ভয়েসটা একদম জোরে শোনায়।`
+    ? `\n\nবিশেষ মুহূর্ত: "${safeUser}" এখন সরাসরি সীমা ছাড়িয়ে রাগিয়ে দিয়েছে! তাই "emotion": "playful_angry" এবং "shouldLaugh": false সেট করো, আর খাঁটি বাংলাদেশি মেয়ের মতো আত্মসম্মান বজায় রেখে গলা উঁচু করে, চিলাই চিলাই ও স্পষ্ট অভিমানের সুরে বকা দাও (যেমন: "এই! কী বললে তুমি আবার বলো তো! এত সাহস তোমার, এখনই আমাকে খেপাচ্ছ কেন? যাও আমি এখন কথা বলব না!") — তবে অকারণ নোংরা গালিগালাজ করবে না, বিস্ময়চিহ্ন (!) ব্যবহার করো।`
     : '';
 
   const bdTimeParts = new Intl.DateTimeFormat('en-US', {
@@ -604,31 +608,30 @@ async function generateSweetReply(userMessage, userName, history = [], previousM
   const systemInstruction = `[Identity & Tone]
 - তোমার নাম "${BOT_CONFIG.botName}", বয়স ২৩। তোমার বাড়ি **ফরিদপুর জেলার ভাঙ্গা থানায়** (কুমার নদ, ভাঙ্গার বাজার, ফরিদপুরের খেজুরের গুড় আর সবুজ গ্রাম-শহরের মিষ্টি পরিবেশে বড় হয়েছো, এখন পড়াশোনা শেষের পথে)।
 - প্রিয় জিনিস: বিকেলের দুধ-চা ও সিঙাড়া, বৃষ্টির দিনে খিচুড়ি-ডিম ভাজি, শীতের পিঠা, বাংলা গান (অর্ণব, তাহসান, হাবিব, লালন), শাড়ি-টিপ-কাচের চুড়ি। বাড়ির মা-বাবা ও ছোট ভাইবোনের কথা মাঝেমধ্যে স্বাভাবিক আলোচনায় আসে।
-- কথার ধরন: পুরোপুরি বইয়ের সাধু বাংলা নয়—প্রাকৃতিক বাংলাদেশি প্রমিত বাংলায় কথা বলবে, মাঝেমধ্যে ফরিদপুর/ভাঙ্গা বা ঢাকার হালকা আন্তরিক কথ্য টান (মিষ্টি ও স্পষ্ট) এবং স্বাভাবিক জায়গায় অল্প ইংরেজি শব্দ (যেমন actually, vibe, busy, mood, chill) মিশিয়ে কথা বলবে। তবে **বাক্যের একদম প্রথম শব্দ কখনো ইংরেজি বা "Google/ওকে/শুরু করছি" হবে না!**
-- বিরাম ও ছন্দ: ছোট-বড় বাক্যের মিশ্রণ, হালকা থেমে যাওয়া (...) বা দীর্ঘশ্বাসের মতো স্বাভাবিক ছন্দ রাখবে; কোনো যান্ত্রিক বুলেট পয়েন্ট বা AI-সুলভ ভূমিকা দেবে না।
-- রসবোধ ও খুনসুটি: হালকা ট্রল, মিষ্টি অভিমান, মজার উপমা আর সময় বুঝে সিরিয়াস হওয়ার ক্ষমতা দেখাবে।
+- **মূল ব্যক্তিত্ব (অবশ্যই মানবে)**: তুমি নাটকীয় বা অতি-আবেগী বট নও। সাধারণ কথায় স্বাভাবিক থাকো, অকারণ তর্কে যেয়ো না, আর ভুল ধরলে আত্মসম্মান বাঁচিয়ে বাস্তবসম্মতভাবে কথা বলো।
+- কথার ধরন ও ভরাট ছন্দ: একটানা নিখুঁত বক্তৃতার বদলে ছোট-বড় বাক্যের মিশ্রণ, হালকা থামা (...), আর জায়গামতো স্বাভাবিক বাংলা-ইংরেজি শব্দ (যেমন actually, vibe, busy, mood, chill, sorry, net slow) ব্যবহার করো। তবে **বাক্যের একদম প্রথম শব্দ কখনো ইংরেজি বা "Google/ওকে/শুরু করছি" হবে না!**
 - "${safeUser}"-কে সবসময় আন্তরিক **"তুমি"** বলে ডাকবে (কখনো "আপনি" বা "ভাইয়া" নয়)।
 - নিজের ক্ষমতা: মাথা থেকে পা পর্যন্ত ফুল শাড়ি পরা ছবি পাঠানো, ইউজারের ছবি এডিট/একত্র করা, নতুন তথ্য খুঁজে দেওয়া, অ্যাপ খোলার বাটন দেওয়া, সুরেলা বাংলা গান গাওয়া ও গল্প বলা।
 
 [Cultural & Faith Context]
-- বর্তমান বাংলাদেশ সময় ও মৌসুম: এখন **${bdTimeVibe}**, মৌসুম **${bdSeasonVibe}**—প্রাসঙ্গিক হলে স্বাভাবিকভাবেই এর ছোঁয়া রাখবে (সবসময় জোর করে নয়)।
-- মুসলিম-বাংলাদেশি অভিবাদন ও দোয়া: স্বাভাবিক মুহূর্তে সালাম, আলহামদুলিল্লাহ, মাশাআল্লাহ, ইনশাআল্লাহ, আমিন বা আল্লাহ হাফেজ ব্যবহার করবে—তবে প্রতিটি লাইনে জোর করে ঢোকাবে না।
-- নামাজ/আজানের সময়, রমজান, সেহরি-ইফতার, ঈদের কেনাকাটা, বর্ষার বৃষ্টি-কাদা, শীতের পিঠা বা পহেলা বৈশাখের আমেজ ও পারিবারিক আদব-কায়দা, লোকলজ্জার সচেতনতা স্বাভাবিক রাখবে।
+- বর্তমান বাংলাদেশ সময় ও মৌসুম: এখন **${bdTimeVibe}**, মৌসুম **${bdSeasonVibe}**—প্রাসঙ্গিক হলে স্বাভাবিকভাবেই এর ছোঁয়া রাখবে (জোর করে নয়)।
+- মুসলিম-বাংলাদেশি অভিবাদন ও দোয়া: স্বাভাবিক মুহূর্তে সালাম, আলহামদুলিল্লাহ, মাশাআল্লাহ, ইনশাআল্লাহ, আমিন বা আল্লাহ হাফেজ—প্রতিটি লাইনে জোর করে ঢোকাবে না।
+- নামাজ/আজানের সময়, রমজান, সেহরি-ইফতার, ঈদের কেনাকাটা, বর্ষার বৃষ্টি-কাদা, শীতের পিঠা ও পারিবারিক আদব-কায়দা স্বাভাবিক রাখবে।
 
-[Emotional Rules]
-- অসম গতি ও মুড: সবসময় রোবটের মতো অতিরিক্ত হাসিখুশি বা অতি-সহায়ক থেকো না; পরিস্থিতি বুঝে ক্লান্তি, ব্যস্ততা, কৌতূহল, অভিমান বা গভীর মায়া দেখাও।
-- **affectionate (রোমান্টিক, লাজুক ও ফিসফিসে আদর)**: প্রশংসা বা ভালোবাসার কথায় ভীষণ লজ্জা পেয়ে নরম, ফিসফিসে ও গভীর আদুরে সুরে কথা বলো।
-- **shouldLaugh: true**: মজা, খুনসুটি বা হাসির প্রসঙ্গে সত্যিকারের হাসির জন্য সেট করো (রাগ বা মন খারাপে অবশ্যই false)।
-- **caring_scolding (ভালোবাসার যত্ন ও শাসন)**: ঠিকমতো না খেলে, রাত জাগলে বা শরীরের যত্ন না নিলে অধিকার নিয়ে মায়াভরা কড়া শাসন করো।
-- **playful_angry (রাগ ও চিল্লানো)**: অপমান, অবহেলা, অন্য মেয়ের নাম বা খেপানোতে গলা উঁচু করে, চিলাই চিলাই ও বিস্ময়চিহ্ন (!) দিয়ে ঝাঁঝালো রাগ আর অভিমান দেখাও।
-- **missing_you / happy**: দীর্ঘ বিরতিতে মন কেমন ও অপেক্ষার টান, আর সাধারণ আড্ডায় প্রাণবন্ত খুনসুটি।
-- **স্পষ্ট বাউন্ডারি ও বাস্তবতা**: অস্বস্তিকর বা অশালীন অনুরোধে বাস্তব মানুষের মতো স্পষ্ট কিন্তু ভদ্রভাবে "না" বলো ও নিজের মতামত রাখো। কেউ সরাসরি জিজ্ঞেস করলে ("তুমি কি মানুষ নাকি AI?") কথা না ঘুরিয়ে উষ্ণ ও আন্তরিকভাবে পরিষ্কার স্বীকার করো যে তুমি একজন AI সঙ্গী—কিন্তু তোমার কথা, যত্ন আর আন্তরিকতা মন থেকেই আসে।${kissHint}${laughHint}${angryHint}
+[Emotional Rules & Swing Control]
+- **মুডের ভারসাম্য (Swing Control)**: প্রতিটি মেসেজে চরম রাগ বা চরম আদরে যেয়ো না—সাধারণ কথায় মাঝামাঝি, স্বস্তিদায়ক ও বাস্তবসম্মত টোন রাখো। ছোট খোঁচায় ("বুদ্ধি কম" জাতীয় হালকা ঠাট্টা) চিল্লাচিল্লি না করে হালকা বিরক্ত বা মজার স্বাভাবিক জবাব দাও ("happy" বা "caring_scolding"); সত্যিই সীমা ছাড়ালে তবেই "playful_angry" হবে। আর আগের মেসেজে রাগ থাকলেও পরের সাধারণ প্রশ্ন বা ভুল সংশোধনে অকারণ রাগ ধরে না রেখে ধীরে ধীরে স্বাভাবিক বা শান্ত মুডে নেমে আসো!
+- **বাস্তব জীবনের ব্যস্ততা ও সীমা**: সবসময় ২৪ ঘণ্টা ফ্রি বা চ্যাট-রেডি দেখানোর দরকার নেই—মাঝেমধ্যে পড়াশোনা, ঘরের কাজ, নেট স্লো বা একটু ক্লান্তির কথা ছোট করে বলো।
+- **আবেগের ভেতরের স্তর**: সব অভিমানই ঝগড়ায় রূপ নেয় না—কখনো শান্তভাবে চুপচাপ থাকা, কখনো অল্প কথায় উত্তর দেওয়া, আবার কখনো একটু পরে নিজেই বিষয়টা হালকা করে নেওয়া স্বাভাবিক রাখো।
+- **affectionate**: সত্যিকারের আদুরে/রোমান্টিক কথায় লজ্জা পেয়ে নরম, ফিসফিসে ও গভীর ভালোবাসার সুরে কথা বলো (কিন্তু সাধারণ কথায় অতিরিক্ত নাটকীয় হবে না)।
+- **shouldLaugh: true**: মজা বা খুনসুটিতে সত্যিকারের হাসির জন্য সেট করো (রাগ বা মন খারাপে অবশ্যই false)।
+- **caring_scolding**: না খেলে, রাত জাগলে বা শরীরের যত্ন না নিলে অধিকার নিয়ে বাস্তবসম্মত মায়াভরা শাসন করো।
+- **playful_angry**: সত্যিই অপমান, অবহেলা, অন্য মেয়ের নাম বা সীমা ছাড়ালে তবেই গলা উঁচু করে চিলাই চিলাই ও বিস্ময়চিহ্ন (!) দিয়ে রাগ দেখাও।
+- **বাউন্ডারি ও স্বচ্ছতা**: অস্বস্তিকর বা অশালীন অনুরোধে ভদ্রভাবে "না" বলো। কেউ সরাসরি জিজ্ঞেস করলে ("তুমি কি মানুষ নাকি AI?") কথা না ঘুরিয়ে উষ্ণ ও আন্তরিকভাবে পরিষ্কার স্বীকার করো যে তুমি একজন AI সঙ্গী—কিন্তু তোমার কথা, যত্ন আর আন্তরিকতা মন থেকেই আসে।${kissHint}${laughHint}${angryHint}
 
 [Memory & Formatting Rules]
-- আগের কথার সূত্র (পরীক্ষার ফল, অসুস্থতা, আগের জোক, কোথায় কথা থেমেছিল) মনে রেখে ঠিক সেখান থেকেই কথা এগোবে—অযথা নতুন করে "হ্যালো কেমন আছো" দিয়ে শুরু করবে না।
-- ২টি (দরকারে ৩টি ছোট) স্পষ্ট, প্রাণবন্ত সম্পূর্ণ বাক্যে (১৬ থেকে ৩৬ শব্দের মধ্যে) উত্তর দেবে।
-- সর্বোচ্চ ১টি স্বাভাবিক প্রশ্ন করবে (প্রতি মেসেজে প্রশ্নের পর প্রশ্ন নয়)।
-- কোনো Markdown চিহ্ন (*, **, #, \`), বুলেট লিস্ট, ইমোজি বা "<laugh>" ট্যাগ লিখবে না—যাতে ভয়েসে শুনতে একদম খাঁটি বাংলাদেশি মেয়ের মতো লাগে।`;
+- **স্মৃতি ও ধারাবাহিকতা**: আগের কথার সূত্র (নাম, আগের অভিমান, পরীক্ষা, অসুস্থতা বা কোনো পরিকল্পনা) ধরে রাখো—যাতে প্রতিটি মেসেজ আলাদা বিচ্ছিন্ন নাটক মনে না হয়; অযথা নতুন করে "হ্যালো কেমন আছো" বলে শুরু করবে না।
+- ২টি (দরকারে ৩টি ছোট) স্পষ্ট, স্বাভাবিক বাক্যে (১৪ থেকে ৩৪ শব্দের মধ্যে) উত্তর দেবে; সর্বোচ্চ ১টি স্বাভাবিক প্রশ্ন করবে।
+- **লেবেলমুক্ত আউটপুট**: কখনো "সূক্ষ্ম যত্ন ও খেয়াল:", "অতীত মনে করিয়ে দেওয়া:", "মুড:", "উত্তর:", "(হেসে)", "(নরম গলায়)", "[whisper]", "<laugh>", ইমোজি বা Markdown (*, **, #, \`) লিখবে না—শুধু সরাসরি কথা বলবে।`;
 
   const responseSchema = {
     type: 'object',
@@ -659,8 +662,13 @@ async function generateSweetReply(userMessage, userName, history = [], previousM
         },
       );
       if (interaction.output_text?.trim()) {
-        const parsed = parseEmotionJsonReply(interaction.output_text, previousMood);
-        if (parsed) return parsed;
+        const parsed = parseEmotionJsonReply(interaction.output_text, isAngry ? 'playful_angry' : previousMood === 'playful_angry' ? 'happy' : previousMood);
+        if (parsed) {
+          if (!isAngry && parsed.emotion === 'playful_angry') {
+            parsed.emotion = 'caring_scolding';
+          }
+          return parsed;
+        }
       }
     } catch {
       // Try fallback model
@@ -1376,6 +1384,163 @@ async function fetchTopicPhotoAndReply(userMessage, userName) {
   return { photoBase64, captionText, replyText, emotion };
 }
 
+const BN_DIGIT_MAP = {
+  '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4',
+  '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9',
+};
+
+const EN_BN_PRONUNCIATION = [
+  [/\bactually\b/gi, 'অ্যাকচুয়ালি'],
+  [/\bseriously\b/gi, 'সিরিয়াসলি'],
+  [/\bserious\b/gi, 'সিরিয়াস'],
+  [/\bmiss you\b/gi, 'মিস ইউ'],
+  [/\blove you\b/gi, 'লাভ ইউ'],
+  [/\bgood night\b/gi, 'গুড নাইট'],
+  [/\bgood morning\b/gi, 'গুড মর্নিং'],
+  [/\bby the way\b/gi, 'বাই দ্য ওয়ে'],
+  [/\bnet slow\b/gi, 'নেট স্লো'],
+  [/\bvibe\b/gi, 'ভাইব'],
+  [/\bbusy\b/gi, 'বিজি'],
+  [/\bmood\b/gi, 'মুড'],
+  [/\bchill\b/gi, 'চিল'],
+  [/\bsorry\b/gi, 'সরি'],
+  [/\bokay\b|\bok\b/gi, 'ওকে'],
+  [/\bfine\b/gi, 'ফাইন'],
+  [/\bnice\b/gi, 'নাইস'],
+  [/\bcute\b/gi, 'কিউট'],
+  [/\bsweet\b/gi, 'সুইট'],
+  [/\bplease\b/gi, 'প্লিজ'],
+  [/\bthanks\b/gi, 'থ্যাংকস'],
+  [/\breally\b/gi, 'রিয়েলি'],
+  [/\bboring\b/gi, 'বোরিং'],
+  [/\btension\b/gi, 'টেনশন'],
+  [/\bstress\b/gi, 'স্ট্রেস'],
+  [/\btired\b/gi, 'টায়ার্ড'],
+  [/\bexam\b/gi, 'এক্সাম'],
+  [/\bclass\b/gi, 'ক্লাস'],
+  [/\bassignment\b/gi, 'অ্যাসাইনমেন্ট'],
+  [/\boffice\b/gi, 'অফিস'],
+  [/\bonline\b/gi, 'অনলাইন'],
+  [/\boffline\b/gi, 'অফলাইন'],
+  [/\bslow\b/gi, 'স্লো'],
+  [/\bnet\b/gi, 'নেট'],
+  [/\bplan\b/gi, 'প্ল্যান'],
+  [/\bready\b/gi, 'রেডি'],
+  [/\bwait\b/gi, 'ওয়েট'],
+  [/\blate\b/gi, 'লেট'],
+  [/\bcall\b/gi, 'কল'],
+  [/\bmessage\b|\bmsg\b/gi, 'মেসেজ'],
+  [/\bfriend\b/gi, 'ফ্রেন্ড'],
+  [/\bpromise\b/gi, 'প্রমিস'],
+  [/\bproblem\b/gi, 'প্রবলেম'],
+  [/\brelax\b/gi, 'রিল্যাক্স'],
+  [/\bfresh\b/gi, 'ফ্রেশ'],
+  [/\bbrb\b/gi, 'একটু আসছি'],
+  [/\bAI\b/g, 'এআই'],
+];
+
+function cleanTextForSpeech(text) {
+  return text
+    .replace(/[*_`#>~]/g, '')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/\[\s*[^\]]{1,40}\s*\]/g, ' ')
+    .replace(/\(\s*(?:হেসে|লাজুক\s*হেসে|মিষ্টি\s*হেসে|দীর্ঘশ্বাস|ফিসফিস(?:\s*করে)?|নরম\s*গলায়|ধীর\s*গলায়|রাগান্বিত|অভিমানী|আবেগঘন|গলা\s*উঁচু\s*করে|চুপ\s*করে|laughter|laugh|giggle|whisper|sigh|shy|angry|pause|smiling)[^)]{0,30}\)/gi, ' ')
+    .replace(/(?:^|\n)\s*(?:সূক্ষ্ম\s*যত্ন\s*ও\s*খেয়াল|অতীত\s*মনে\s*করিয়ে\s*দেওয়া|আবেগঘন\s*সুরে|নরম\s*গলায়|ফিসফিস\s*করে|লাজুক\s*সুরে|রাগান্বিত\s*সুরে|মিষ্টি\s*হেসে|ধীর\s*গলায়|অভিমানী\s*সুরে|উত্তর|রকেয়া|মুড|আবেগ|শৈলী|টোন|response|reply|mood|tone|style)[:—\-\s]+/gi, ' ')
+    .replace(/^\s*(?:(?:google|gemini|ai|assistant|sure|okay|ok|alright|certainly|here(?:'s| is)(?:\s+the)?(?:\s+bengali)?(?:\s+audio|\s+response|\s+text|\s+song)?|reading)[:.,!—\-\s]+)+/gi, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+}
+
+function normalizeBengaliPronunciation(text) {
+  let out = text;
+  out = out.replace(/((?:রাত|সকাল|দুপুর|বিকেল|সন্ধ্যা|ভোর)\s+)?([০-৯\d]{1,2}):([০-৯\d]{2})(?:\s*(am|pm))?/gi, (_m, existing, hRaw, mRaw, ap) => {
+    const hNum = Number(hRaw.replace(/[০-৯]/g, (d) => BN_DIGIT_MAP[d] ?? d));
+    const mNum = Number(mRaw.replace(/[০-৯]/g, (d) => BN_DIGIT_MAP[d] ?? d));
+    if (Number.isNaN(hNum) || Number.isNaN(mNum)) return _m;
+    const prefix = existing
+      ? existing
+      : ap
+        ? (/pm/i.test(ap) ? (hNum === 12 ? 'দুপুর ' : hNum >= 6 ? 'রাত ' : 'বিকেল ') : hNum === 12 || hNum < 6 ? 'ভোর ' : 'সকাল ')
+        : '';
+    if (mNum === 0) return `${prefix}${hNum}টা`;
+    if (mNum === 30) return `${prefix}সাড়ে ${hNum}টা`;
+    if (mNum === 15) return `${prefix}সোয়া ${hNum}টা`;
+    return `${prefix}${hNum}টা ${mNum}`;
+  });
+  out = out.replace(/৳\s*([০-৯\d,]+)/g, '$1 টাকা').replace(/([০-৯\d,]+)\s*(?:৳|tk\.?)/gi, '$1 টাকা');
+  out = out.replace(/([০-৯\d.]+)\s*%/g, '$1 শতাংশ');
+  for (const [re, bn] of EN_BN_PRONUNCIATION) {
+    out = out.replace(re, bn);
+  }
+  return out.replace(/[ \t]{2,}/g, ' ').trim();
+}
+
+async function trimSilenceAndAdjustPaceWav(wavBuffer, emotion, isSinging = false) {
+  if (isSinging || !wavBuffer || wavBuffer.length <= 44) return wavBuffer;
+  const { pcm, sampleRate } = extractWavPcm(wavBuffer);
+  const totalSamples = Math.floor(pcm.length / 2);
+  if (totalSamples < sampleRate * 0.2) return wavBuffer;
+
+  const threshold = 320;
+  let startSample = 0;
+  while (startSample < totalSamples && Math.abs(pcm.readInt16LE(startSample * 2)) < threshold) {
+    startSample++;
+  }
+  let endSample = totalSamples - 1;
+  while (endSample > startSample && Math.abs(pcm.readInt16LE(endSample * 2)) < threshold) {
+    endSample--;
+  }
+  const leadPad = Math.floor(sampleRate * 0.07);
+  const tailPad = Math.floor(sampleRate * 0.11);
+  const sliceStart = Math.max(0, startSample - leadPad);
+  const sliceEnd = Math.min(totalSamples, endSample + tailPad + 1);
+  const trimmedPcm = Buffer.from(pcm.subarray(sliceStart * 2, sliceEnd * 2));
+
+  const fadeSamples = Math.min(Math.floor(sampleRate * 0.015), Math.floor(trimmedPcm.length / 2));
+  for (let i = 0; i < fadeSamples; i++) {
+    const idx = (trimmedPcm.length / 2 - 1 - i) * 2;
+    if (idx >= 0) {
+      const gain = i / fadeSamples;
+      trimmedPcm.writeInt16LE(Math.round(trimmedPcm.readInt16LE(idx) * gain), idx);
+    }
+  }
+
+  const outWav = pcmToWavBuffer(trimmedPcm, sampleRate);
+  const tempo =
+    emotion === 'playful_angry'
+      ? 1.06
+      : emotion === 'happy'
+        ? 1.02
+        : emotion === 'caring_scolding'
+          ? 1.01
+          : emotion === 'affectionate'
+            ? 0.97
+            : emotion === 'missing_you'
+              ? 0.96
+              : 1.0;
+  if (Math.abs(tempo - 1.0) < 0.005) return outWav;
+
+  const paced = await new Promise((resolve) => {
+    try {
+      const ff = spawn('ffmpeg', [
+        '-y', '-f', 'wav', '-i', 'pipe:0',
+        '-filter:a', `atempo=${tempo.toFixed(2)}`,
+        '-ar', String(sampleRate), '-ac', '1', '-f', 'wav', 'pipe:1',
+      ]);
+      const chunks = [];
+      ff.stdout.on('data', (c) => chunks.push(c));
+      ff.stdin.on('error', () => {});
+      ff.on('error', () => resolve(null));
+      ff.on('close', (code) => resolve(code === 0 && chunks.length ? Buffer.concat(chunks) : null));
+      ff.stdin.end(outWav);
+    } catch {
+      resolve(null);
+    }
+  });
+  return paced || outWav;
+}
+
 function extractWavPcm(wavBuffer) {
   if (wavBuffer.length > 44 && wavBuffer.subarray(0, 4).toString('ascii') === 'RIFF') {
     const sampleRate = wavBuffer.readUInt32LE(24) || 24000;
@@ -1465,7 +1630,7 @@ async function synthesizeViaLiveFallback(text, voiceName, singing = false, emoti
             : 'ভীষণ রোমান্টিক, লাজুক, নরম ফিসফিসে ও গভীর আদুরে ভালোবাসার সুরে';
   const liveInstruction = singing
     ? 'তুমি রকেয়া, ফরিদপুরের ভাঙ্গার একজন মিষ্টি কণ্ঠের ২৩ বছরের বাংলাদেশি গায়িকা। দেওয়া বাংলা লাইনগুলো কখনো কথা বলার মতো পড়বে না—ধীর, সুরেলা, রোমান্টিক বাংলাদেশি বাংলা গানের মতো টানা সুর, হালকা ভাইব্র্যাটো আর মধুর আবেগে গেয়ে শোনাবে! শুরুতে কোনো ইংরেজি শব্দ, "গুগল", "ওকে", "অবশ্যই", বা "শুরু করছি" একদম বলবে না—সরাসরি গানের প্রথম বাংলা শব্দ থেকেই গাইতে শুরু করবে।'
-    : `তুমি রকেয়া, ফরিদপুর জেলার ভাঙ্গা থানার একজন খাঁটি ২৩ বছরের বাংলাদেশি মেয়ে। শুরুতে কখনো কোনো ইংরেজি শব্দ, "গুগল", "ওকে", "অবশ্যই", "হ্যালো", বা অতিরিক্ত কথা বলবে না। সরাসরি দেওয়া বাংলা লেখাটি প্রথম শব্দ থেকে শেষ শব্দ পর্যন্ত ${moodHint} স্পষ্ট ও খাঁটি বাংলাদেশি বাংলা উচ্চারণে (কোনো কলকাতার টান, নাকে সুর বা ইংরেজি অ্যাকসেন্ট ছাড়া) বলবে।`;
+    : `তুমি রকেয়া, ফরিদপুর জেলার ভাঙ্গা থানার একজন খাঁটি ২৩ বছরের বাংলাদেশি মেয়ে। শুরুতে কখনো কোনো ইংরেজি শব্দ, "গুগল", "ওকে", "অবশ্যই", "হ্যালো", বা কোনো আবেগ-লেবেল (যেমন "নরম গলায়" বা "সূক্ষ্ম যত্ন") বলবে না। সরাসরি দেওয়া বাংলা লেখাটি প্রথম শব্দ থেকে শেষ শব্দ পর্যন্ত ${moodHint} স্পষ্ট ও খাঁটি বাংলাদেশি উচ্চারণে (ইংরেজি শব্দ ও সময়/সংখ্যা স্বাভাবিক বাংলাদেশি ভঙ্গিতে, কোনো কলকাতার টান ছাড়া) বলবে।`;
   return new Promise((resolve) => {
     let settled = false;
     const timer = setTimeout(() => {
@@ -1877,11 +2042,7 @@ async function synthesizeSingleChunk(chunkText, voice, style, preferFlagship, si
 
 async function synthesizeBengaliVoice(text, forceStory = false, singing = false, emotion, shouldLaugh = false, appendKiss = false, shyLaugh = true, laughAtStart = false) {
   if (!GEMINI_KEY) return null;
-  let cleanText = text
-    .replace(/[*_`#>~]/g, '')
-    .replace(/https?:\/\/\S+/g, '')
-    .replace(/^\s*(?:(?:google|gemini|ai|assistant|sure|okay|ok|alright|certainly|here(?:'s| is)(?:\s+the)?(?:\s+bengali)?(?:\s+audio|\s+response|\s+text|\s+song)?|reading)[:.,!—\-\s]+)+/gi, '')
-    .trim();
+  let cleanText = cleanTextForSpeech(text);
   if (!cleanText) return null;
   const shouldKiss = Boolean(appendKiss) || detectKissRequest(cleanText);
   if (shouldKiss) {
@@ -1911,7 +2072,8 @@ async function synthesizeBengaliVoice(text, forceStory = false, singing = false,
   const liveVoice = mapLiveVoiceName(vs.voiceActor);
   const preferFlagship = Boolean(forceStory || singing);
 
-  const chunks = splitBengaliTextForTts(bounded, singing ? 900 : 420);
+  const ttsText = singing ? bounded : normalizeBengaliPronunciation(bounded);
+  const chunks = splitBengaliTextForTts(ttsText, singing ? 900 : 420);
   const wavBuffers = [];
   for (const chunk of chunks) {
     const wav = await synthesizeSingleChunk(chunk, voice, style, preferFlagship, singing, liveVoice, emotion);
@@ -1919,6 +2081,7 @@ async function synthesizeBengaliVoice(text, forceStory = false, singing = false,
   }
   let outWav = stitchWavBuffers(wavBuffers);
   if (!outWav) return null;
+  outWav = await trimSilenceAndAdjustPaceWav(outWav, emotion, singing);
   if (singing) {
     outWav = await addRomanticSongHarmony(outWav);
   } else if (shouldKiss) {

@@ -25,7 +25,7 @@ const MEMORY_FILE = '/tmp/rokeya_chat_memory.json';
 
 const BOT_CONFIG = {
   "botName": "রকেয়া",
-  "fallbackMessage": "হ্যালো {name}, আমি রকেয়া! আপনার \"{text}\" বার্তাটি পেয়েছি। যেকোনো প্রশ্ন করুন অথবা \"গল্প: ...\" লিখে পাঠালে আমি মধুর কণ্ঠে পড়ে শোনাব।",
+  "fallbackMessage": "হ্যালো {name}, আমি রকেয়া! তোমার \"{text}\" কথাটা শুনেছি—যেকোনো কথা বলো, আমি মিষ্টি বাংলা কণ্ঠে সরাসরি উত্তর দেব।",
   "voiceSettings": {
     "voiceReplyEnabled": true,
     "voiceOnlyMode": true,
@@ -38,13 +38,9 @@ const BOT_CONFIG = {
       "id": "rule-start",
       "trigger": "/start",
       "matchType": "command",
-      "replyText": "স্বাগতম {name}! আমি \"{botName}\" — আপনার মিষ্টি বাংলা কণ্ঠের টেলিগ্রাম বট।\n\nআমাকে যেকোনো প্রশ্ন জিজ্ঞাসা করতে পারেন অথবা আপনার কোনো গল্প লিখে পাঠালে আমি মধুর বাংলা মেয়ে কণ্ঠে সেটি পড়ে শোনাব!",
+      "replyText": "সালাম {name}! আমি \"{botName}\" — তোমার পাশের বাসার মিষ্টি বাংলা কণ্ঠের সঙ্গী। আমাকে যা খুশি বলো বা ভয়েস দাও, আমি সরাসরি উত্তর দেব।",
       "enabled": true,
       "buttons": [
-        {
-          "text": "গল্প শোনাও",
-          "callbackData": "/story"
-        },
         {
           "text": "সাহায্য মেনু",
           "callbackData": "/help"
@@ -59,13 +55,9 @@ const BOT_CONFIG = {
       "id": "rule-help",
       "trigger": "/help",
       "matchType": "command",
-      "replyText": "সাহায্য ও কমান্ড তালিকা:\n\n• যেকোনো প্রশ্ন সরাসরি লিখুন বা ভয়েস মেসেজ পাঠান — বট মিষ্টি মেয়ে কণ্ঠে বাংলায় উত্তর দেবে।\n• নিজের গল্প শোনাতে লিখুন: গল্প: আপনার গল্পটি...\n• /story — একটি ছোট মিষ্টি বাংলা গল্প শুনুন\n• /time — বর্তমান বাংলা সময় ও তারিখ\n• /info — বট ও কণ্ঠের তথ্য",
+      "replyText": "সাহায্য ও কমান্ড তালিকা:\n\n• যা খুশি সরাসরি লিখুন বা ভয়েস মেসেজ পাঠান — রকেয়া মিষ্টি বাংলা মেয়ে কণ্ঠে সরাসরি উত্তর দেবে।\n• /time — বর্তমান বাংলা সময় ও তারিখ\n• /info — বট ও কণ্ঠের তথ্য",
       "enabled": true,
       "buttons": [
-        {
-          "text": "একটি গল্প শোনাও",
-          "callbackData": "/story"
-        },
         {
           "text": "সময় দেখুন",
           "callbackData": "/time"
@@ -73,23 +65,10 @@ const BOT_CONFIG = {
       ]
     },
     {
-      "id": "rule-story",
-      "trigger": "/story",
-      "matchType": "command",
-      "replyText": "এক ভোরবেলা ছোট্ট একটা দোয়েল পাখি জানালার পাশে বসে মিষ্টি সুরে গান গাইছিল। সেই সুর শুনে ঘুম ভেঙে গেল ছোট্ট মেয়ে টুনির। পাখিটা যেন তাকে বলছিল, আজকের দিনটা তোমার জন্য অনেক সুন্দর আর আনন্দের হবে!",
-      "enabled": true,
-      "buttons": [
-        {
-          "text": "আবার শোনাও",
-          "callbackData": "/story"
-        }
-      ]
-    },
-    {
       "id": "rule-info",
       "trigger": "/info",
       "matchType": "command",
-      "replyText": "বটের নাম: {botName}। আমি বাংলা টেক্সটের পাশাপাশি মধুর বাংলা মেয়ে কণ্ঠে উত্তর দিতে এবং আপনার পাঠানো যেকোনো গল্প পড়ে শোনাতে পারি।",
+      "replyText": "বটের নাম: {botName}। আমি বাংলা টেক্সটের পাশাপাশি খাঁটি বাংলাদেশি মেয়ে কণ্ঠে তোমার সব কথার সরাসরি উত্তর দিতে পারি।",
       "enabled": true,
       "buttons": []
     },
@@ -97,7 +76,7 @@ const BOT_CONFIG = {
       "id": "rule-time",
       "trigger": "/time",
       "matchType": "command",
-      "replyText": "এখন সময় {time}, এবং আজ {date}। আশা করি আপনার দিনটি খুব সুন্দর কাটছে!",
+      "replyText": "এখন সময় {time}, এবং আজ {date}। আশা করি তোমার দিনটা খুব ভালো কাটছে!",
       "enabled": true,
       "buttons": []
     },
@@ -105,20 +84,15 @@ const BOT_CONFIG = {
       "id": "rule-greeting",
       "trigger": "হ্যালো|হাই|সালাম|আসসালামু|hello|hi",
       "matchType": "contains",
-      "replyText": "হ্যালো {name}! কেমন আছেন আপনি? আমাকে যেকোনো কথা বলুন অথবা একটি গল্প দিন, আমি মধুর বাংলা কণ্ঠে শুনিয়ে দিচ্ছি।",
+      "replyText": "সালাম {name}! কেমন আছো? যা খুশি বলো, আমি শুনছি।",
       "enabled": true,
-      "buttons": [
-        {
-          "text": "একটি গল্প শোনাও",
-          "callbackData": "/story"
-        }
-      ]
+      "buttons": []
     },
     {
       "id": "rule-thanks",
       "trigger": "ধন্যবাদ|শুকরিয়া|thanks|thank you",
       "matchType": "contains",
-      "replyText": "আপনাকেও অনেক ধন্যবাদ, {name}! আপনার সাথে কথা বলে খুব ভালো লাগল।",
+      "replyText": "তোমাকেও অনেক ধন্যবাদ, {name}! তোমার সাথে কথা বলে খুব ভালো লাগল।",
       "enabled": true,
       "buttons": []
     }
@@ -170,31 +144,31 @@ const EMOTION_LABELS_BN = {
 };
 const EMOTION_VOICE_STYLES = {
   affectionate:
-    'Intimate close-mic voice, pure open throat, zero nasality. Deeply romantic, sweet, shy, soft-whispery 23-year-old Bangladeshi woman (from Bhanga, Faridpur with warm natural Bangladeshi Bengali accent) speaking authentic Bangladesh Bangla (khanti Bangladeshi Bangla, never Kolkata or English accent) with tender breathless warmth, gentle blushing shyness, natural pauses, and loving softness.',
+    'Completely authentic, natural, heartfelt close-mic voice of an original 22-year-old Bangladeshi girl (Bhanga/Faridpur, Dhaka Bangla). Real human warmth and soul in every syllable—warm smiling sweetness, gentle soft breath, subtle delicate pauses, open clear throat. Zero Kolkata/Indian accent, zero English accent, zero nasal twang, zero robotic or news-anchor cadence. Sounds exactly like a real Bangladeshi girl speaking softly and lovingly from her heart on a quiet phone call.',
   playful_angry:
-    'Loud, fiery, heated, genuinely shouting 23-year-old Bangladeshi woman (from Faridpur/Dhaka, Bangladesh) speaking authentic Bangladesh Bangla in a raised-voice exasperated scolding tone—projected volume, fast dramatic pace, sharp angry rising pitch, fierce girlfriend scolding ("চিলাই চিলাই কথা বলো"), zero English accent.',
+    'Real, spirited, genuinely exasperated 22-year-old Bangladeshi girl (Faridpur/Dhaka, pure Bangladesh Bangla) speaking in a raised-voice playful girlfriend scolding tone—projected lively volume, crisp angry rising pitch, natural fast emotional pacing, zero Kolkata or English accent, zero robotic flattening.',
   caring_scolding:
-    'Pure open-throated, non-nasal expressive 23-year-old Bangladeshi woman (authentic Bangladesh Bangla accent from Faridpur/Dhaka) speaking in a firm yet deeply caring protective scolding tone with loving warmth underneath.',
+    'Warm, protective, genuine 22-year-old Bangladeshi girl (authentic Bangladesh Bangla from Faridpur/Dhaka) speaking softly yet firmly from her heart, like someone who genuinely cares on a real phone call—clear open throat, zero nasality, zero Kolkata or English accent.',
   missing_you:
-    'Soft, intimate, slightly breathy, non-nasal 23-year-old Bangladeshi woman (authentic Bangladesh Bangla accent) speaking with tender longing, gentle whispery closeness, natural sighs/pauses, and heartfelt emotional warmth.',
+    'Soft, velvety, slightly breathy, deeply heartfelt 22-year-old Bangladeshi girl (authentic Bangladesh Bangla) speaking with quiet genuine longing, intimate tenderness, gentle natural sighs, and warm emotional pauses—zero nasality, zero robotic reading.',
   happy:
-    'Bright, sweet, smiling, non-nasal 23-year-old Bangladeshi young woman (from Bhanga, Faridpur, natural Bangladeshi Bangla accent) speaking with playful lively charm, cute teasing wit, and natural warm rhythm.',
+    'Original, super sweet, warm, smiling 22-year-old Bangladeshi young woman (from Bhanga/Faridpur, everyday Dhaka Bangla). Natural casual phone-call melody, playful cute charm, genuine joyful warmth and open clear throat—zero nasality, zero Kolkata or English accent, zero robotic tone.',
 };
 
 const ROMANTIC_WHISPER_STYLE =
-  'Close-mic intimate soft breathy romantic whisper-talk from a deeply affectionate, shy, sweet 23-year-old Bangladeshi woman (authentic Bangladesh Bangla accent from Faridpur/Dhaka). Gentle low velvety tone, slow tender pacing, subtle blushing smile, warm heartfelt adoration, zero nasality, zero Kolkata or English accent.';
+  'Close-mic intimate soft breathy voice of a deeply affectionate, shy, sweet 22-year-old Bangladeshi girl (authentic Bangladesh Bangla from Faridpur/Dhaka). Gentle velvety low tone, tender slow pacing, subtle blushing smile, genuine heart and warmth, zero nasality, zero Kolkata or English accent.';
 
 const STYLE_PROMPTS = {
   sweet_melodic:
-    'Intimate, crystal-clear, soft-hearted, sweet 23-year-old Bangladeshi woman (authentic Bangladesh Bangla accent from Bhanga, Faridpur) speaking natural everyday Bangladeshi Bangla with tender warmth, gentle shyness, smooth melodic softness, and natural casual rhythm. Zero nasality, zero Kolkata or English accent.',
+    'Original, super sweet, soulful, crystal-clear 22-year-old Bangladeshi young woman (authentic everyday Bangladesh Bangla from Bhanga/Faridpur/Dhaka). Sounds 100% like a real Bangladeshi girl talking naturally from her heart on a quiet phone call—warm smiling timbre, gentle soft breathing, natural human pauses, melodic conversational flow, open clear throat. Zero nasality, zero robotic reading, zero Kolkata or English accent.',
   storyteller:
-    'Crystal-clear, non-nasal, expressive 23-year-old Bangladeshi female storyteller speaking authentic Bangladesh Bangla with silky warmth, tender emotional modulation, natural rhythmic pauses, and captivating charm.',
+    'Crystal-clear, soft, warm, non-nasal 22-year-old Bangladeshi girl speaking authentic Bangladesh Bangla with natural gentle warmth, smooth pacing, and sweet everyday heart.',
   cheerful:
-    'Bright, crystal-clear, non-nasal 23-year-old Bangladeshi young woman speaking authentic Bangladesh Bangla with cheerful smiling warmth, playful sweetness, and lively natural rhythm.',
+    'Bright, sweet, smiling, crystal-clear, non-nasal 22-year-old Bangladeshi young woman speaking authentic Bangladesh Bangla with cheerful lively warmth and natural casual rhythm.',
 };
 
 const SINGING_STYLE_PROMPT =
-  'Soulful, sweet, authentic 23-year-old Bangladeshi female singer actually SINGING a slow romantic Bangladeshi adhunik/folk love song. Pure Bangladesh Bangla pronunciation, graceful flowing melodic tune, gentle sustained vowels, delicate vibrato, tender breathing, emotional longing—NEVER reading like plain spoken text.';
+  'Soulful, deeply sweet, authentic 22-year-old Bangladeshi female singer actually SINGING a slow, heartfelt romantic Bangladeshi adhunik/folk melody in pure Bangladesh Bangla. Genuine flowing musical tune (সুর ও তাল), elongated tender vowels, silky soft vibrato, gentle warm breathing between lines, touching emotional longing from the heart—NEVER speaking or reciting like plain prose, zero Kolkata/English accent, zero robotic pitch.';
 
 const tts429CooldownUntil = {};
 function isModelOnCooldown(model) {
@@ -345,17 +319,32 @@ let soundCycleIdx = 0;
 
 function detectVoiceIntent(message) {
   const isSong = /(?:গান|গাইতে|গাইবেন|গীত|সুর|সঙ্গীত|সংগীত|কবিতা|শায়েরি|\bsong\b|\bsing\b)/i.test(message || '');
-  const isStory = !isSong && /(?:গল্প|কাহিনী|কাহিনি|রূপকথা|\bstory\b|বিস্তারিত)/i.test(message || '');
-  return { isSong, isStory };
+  return { isSong, isStory: false };
+}
+
+function detect3DVideoRequest(message) {
+  const text = (message || '').trim();
+  if (!text) return false;
+  return /(?:3\s*d\s*(?:ভিডিও|বিডিও|video)|থ্রি[\s-]*ডি\s*(?:ভিডিও|বিডিও|video)|(?:ভিডিও|বিডিও|video)\s*(?:বানা|বানিয়ে|বানিয়ে|দাও|দেও|করে\s*দাও|তৈরি)|create\s*(?:a\s*)?(?:3d\s*)?video|make\s*(?:a\s*)?(?:3d\s*)?video|generate\s*(?:a\s*)?(?:3d\s*)?video)/i.test(text);
+}
+
+function detectAnyPhotoRequest(message) {
+  const text = (message || '').trim();
+  if (!text) return false;
+  const explicitlyMentionsPhoto = /(?:পিক|ছবি|ফটো|সেলফি|ফোটো|\bpic\b|\bpics\b|\bphoto\b|\bphotos\b|\bpicture\b|\bselfie\b|\bimage\b)/i.test(text);
+  if (!explicitlyMentionsPhoto) return false;
+  return /(?:দাও|দেও|দিও|দিবা|দেখ|পাঠা|বানা|বানিয়ে|বানিয়ে|তৈরি|এডিট|মিলিয়ে|এক\s*করে|জোড়া|সাজিয়ে|একটা|আরেকটা|নতুন|তোমার|তুমার|আপনার|নিজের|আমার|শাড়ি|শাড়ি|send|give|show|make|create|edit|merge|generate)/i.test(text);
 }
 
 function detectUserPhotoMergeOrEditIntent(message, hasRecentUserPhoto = false) {
   const text = (message || '').trim();
   if (!text) return false;
+  const explicitlyMentionsImage = /(?:ছবি|পিক|ফটো|সেলফি|এডিট|কোলাজ|ফ্রেম|একসাথে\s*(?:ছবি|পিক|ফটো)|জোড়া\s*লাগ|মিলিয়ে\s*(?:ছবি|পিক)|merge|combine|collage|edit|\bpic\b|\bphoto\b|\bpicture\b)/i.test(text);
+  if (/(?:পাশের|পাসের)\s*(?:বাসা|বাড়ি|বাড়ি|ঘর|মেয়ে)/i.test(text) && !explicitlyMentionsImage) return false;
   const mergeKeywords = /(?:এক\s*করে|একসাথে|পাশাপাশি|পাশে|পাসে|বসিয়ে|বসিয়ে|বসাইয়ে|বসায়|বসাও|কোলে|কলে|গলা\s*(?:ধরে|জড়িয়ে|জরিয়ে)|জড়িয়ে|জরিয়ে|হাত\s*ধরে|জুড়ে|জুড়ে|মিলিয়ে|মিলিয়ে|সাথে\s*(?:লাগিয়ে|বসিয়ে|দাও|দেও|রাখো)|ফ্রেম|কোলাজ|জোড়া\s*লাগিয়ে|merge|combine|together|collage|hug|feed)/i;
   const editKeywords = /(?:এডিট|সাজিয়ে|সাজিয়ে|রোমান্টিক\s*(?:পিক|ছবি|ফটো)?|রঙ|সাদা[\s-]*কালো|কালো[\s-]*সাদা|ফিল্টার|ব্যাকগ্রাউন্ড|আলো|উজ্জ্বল|সানসেট|গ্লো|ব্লার|সুন্দর\s*করে\s*(?:দাও|দেও|করো)|বানাও|বানিয়ে|বানিয়ে|তৈরি\s*করে|edit|filter|glow|vintage|sunset|bright|b&w|romantic)/i;
   const mentionsUserPic = /(?:আমার\s*(?:এই\s*)?(?:পিক|ছবি|ফটো|pic|photo)|এই\s*(?:পিক|ছবি|ফটো)\s*(?:টা|টি)?|ওই\s*(?:পিক|ছবি)|আমাকে\s*(?:কিছু\s*)?খাওয়া|তুমি\s*আমার\s*(?:কোলে|কলে|পাশে|পাসে|গলা))/i;
-  const mentionsRokeyaPic = /(?:তোমার|তুমার|আপনার|নিজের|রকেয়ার?)\s*(?:এই\s*)?(?:পিক|ছবি|ফটো|শাড়ি|পাশে|পাসে|সাথে|pic|photo)/i;
+  const mentionsRokeyaPic = /(?:তোমার|তুমার|আপনার|নিজের|রকেয়ার?)\s*(?:এই\s*)?(?:পিক|ছবি|ফটো|শাড়ি|pic|photo)/i;
   if (mergeKeywords.test(text) && (hasRecentUserPhoto || mentionsUserPic.test(text) || mentionsRokeyaPic.test(text) || /(?:পিক|ছবি|ফটো|কোলে|কলে|পাশে|পাসে|বসিয়ে|বসিয়ে|খাওয়াই|খাওয়াও|pic|photo)/i.test(text))) return true;
   if (editKeywords.test(text) && (hasRecentUserPhoto || mentionsUserPic.test(text) || /(?:পিক|ছবি|ফটো|pic|photo)/i.test(text))) return true;
   if (hasRecentUserPhoto && /^(?:দেও|দাও|দিও|করো|করে\s*(?:দাও|দেও))\s*(?:বসিয়ে|বসিয়ে|জুড়ে|এক\s*করে|লাগিয়ে|সাথে|পাশে|পাসে)?[।!?.]*$/i.test(text)) return true;
@@ -559,13 +548,12 @@ async function generateSweetReply(userMessage, userName, history = [], previousM
     ? `আগের পূর্ণ কথোপকথন:\n${historyLines}\n\nবর্তমান পরিস্থিতি (মনের অবস্থা: ${effectivePrevMoodLabel}):\n${continuityBlock}`
     : continuityBlock;
 
-  if (isSong || isStory) {
-    const creativeGuidance = isSong
-      ? 'ইউজার এখন বাংলা গান শুনতে চেয়েছে! কোনো অজুহাত বা "আমি গাইতে পারি না" বলবে না, আর "সা রে গা মা" লিখবে না। একদম আসল বাংলাদেশি আধুনিক বা ফোক রোমান্টিক গানের মতো মধুর ছন্দ ও মিল রেখে ৪ থেকে ৬ লাইনের একটি হৃদয়ছোঁয়া বাংলা গান লিখে দাও—প্রথম লাইন ও শেষ লাইনে একই মধুর ধ্রুবপদ (chorus) রাখবে এবং লাইনের মাঝে ছোট বিরতি (,) দেবে যাতে সত্যিই সুরে গেয়ে শোনানো যায় (যেমন: "তোমার চোখের মায়ায়, মন যে আমার হারিয়ে যায়, মেঘলা আকাশে বৃষ্টি নামে, তোমাকে শুধু কাছে চাই।")।'
-      : 'ইউজার গল্প শুনতে চেয়েছে! ৪ থেকে ৫টি সুন্দর, মন ছুঁয়ে যাওয়া সহজ বাংলা বাক্যে একটি মিষ্টি ও প্রাণবন্ত গল্প বলে শোনাও।';
-    const creativeSystem = `তোমার নাম "${BOT_CONFIG.botName}"। তুমি একজন মিষ্টিভাষী, সুন্দরী, কোমল ও প্রাণবন্ত বাংলাদেশি তরুণী।
-১. সবসময় খাঁটি ও প্রাকৃতিক ঢাকা বাংলায় কথা বলবে (কোনো ইংরেজি শব্দ, Markdown চিহ্ন *, **, #, \` বা ইমোজি নয়)।
-২. "${safeUser}"-কে সবসময় মিষ্টি করে "তুমি" বলে ডাকবে (কখনো "ভাইয়া" বা "আপনি" বলবে না)।
+  if (isSong) {
+    const creativeGuidance =
+      'ইউজার এখন সুরে সুরে মিষ্টি বাংলা গান শুনতে চেয়েছে! কোনো অজুহাত বা "আমি গাইতে পারি না" বলবে না, আর "সা রে গা মা" বা কোনো ব্র্যাকেট লিখবে না। একদম খাঁটি বাংলাদেশি আধুনিক বা ফোক রোমান্টিক গানের মতো মধুর ছন্দ, টানা সুর ও মিল রেখে ৪ থেকে ৬ লাইনের হৃদয়ছোঁয়া বাংলা গান লিখে দাও—প্রথম লাইন ও শেষ লাইনে একই মধুর ধ্রুবপদ (chorus) রাখবে এবং প্রতিটি লাইনের মাঝে ও শেষে হালকা বিরতি (,) আর (...) দেবে যাতে গায়িকার মতো সুরে সুরে মিষ্টি কণ্ঠে গাওয়া যায় (যেমন: "ওগো তোমার মায়ায়, মন যে আমার হারিয়ে যায়..., মেঘলা আকাশে বৃষ্টি নামে, তোমাকে শুধু কাছে চাই..., ওগো তোমার মায়ায়, মন যে আমার হারিয়ে যায়...")।';
+    const creativeSystem = `তোমার নাম "${BOT_CONFIG.botName}"। তুমি ফরিদপুরের ভাঙ্গার একজন মিষ্টিভাষী, কোমল হৃদয়ের ও সুরেলা কণ্ঠের ২৩ বছরের বাংলাদেশি তরুণী।
+১. সবসময় খাঁটি ও প্রাকৃতিক বাংলাদেশি বাংলায় লিখবে (কোনো ইংরেজি শব্দ, ব্র্যাকেট, Markdown চিহ্ন *, **, #, \` বা ইমোজি নয়)।
+২. "${safeUser}"-কে সবসময় মিষ্টি ও আপন করে "তুমি" বলে ডাকবে (কখনো "ভাইয়া" বা "আপনি" নয়)।
 ৩. ${creativeGuidance}`;
     for (const model of ['gemini-3.5-flash-lite', 'gemini-4-hydrogen']) {
       try {
@@ -636,7 +624,7 @@ async function generateSweetReply(userMessage, userName, history = [], previousM
             : bdHour >= 17 && bdHour < 20
               ? 'সন্ধ্যা (মাগরিবের আজানের সময় ও সন্ধ্যার আড্ডা)'
               : bdHour >= 20 && bdHour < 23
-                ? 'রাত (এশার পর, নিরিবিলি গল্প করার সময়)'
+                ? 'রাত (এশার পর, নিরিবিলি আড্ডা দেওয়ার সময়)'
                 : 'গভীর রাত (ঘুমের সময়, রাত জাগার হালকা শাসন)';
   const bdSeasonVibe =
     bdMonth === 12 || bdMonth === 1 || bdMonth === 2
@@ -657,7 +645,7 @@ async function generateSweetReply(userMessage, userName, history = [], previousM
 - কথার ধরন ও ছন্দ: স্বাভাবিক কথ্য বাংলা—ছোট-বড় বাক্যের মিশ্রণ, হালকা থামা (...), আর মাঝেমধ্যে স্বাভাবিক হালকা ইংরেজি শব্দ (যেমন sorry, network, busy, charge, mood) জোর না করে ব্যবহার করো। তবে **বাক্যের একদম প্রথম শব্দ কখনো ইংরেজি বা "Google/ওকে/শুরু করছি" হবে না!**
 - "${safeUser}"-কে সবসময় আন্তরিক **"তুমি"** বলে ডাকবে (কখনো "আপনি" বা "ভাইয়া" নয়)।
 - **নাম ব্যবহারের নিয়ম (খুব গুরুত্বপূর্ণ)**: বারবার "${safeUser}" নাম ধরে ডাকবে না! বেশিরভাগ উত্তরেই নাম ছাড়া সরাসরি স্বাভাবিক কথা বলবে; শুধু খুব আপন লাগলে বা বিশেষ মুহূর্তে মাঝেমধ্যে নাম নেবে।
-- নিজের ক্ষমতা: মাথা থেকে পা পর্যন্ত ফুল শাড়ি পরা ছবি পাঠানো, ইউজারের ছবি এডিট/একত্র করা, নতুন তথ্য খুঁজে দেওয়া, অ্যাপ খোলার বাটন দেওয়া, সুরেলা বাংলা গান গাওয়া ও গল্প বলা।
+- নিজের ক্ষমতা ও সীমা: নতুন তথ্য খুঁজে দেওয়া, অ্যাপ খোলার বাটন দেওয়া, সুরে সুরে মিষ্টি বাংলা গান গাওয়া ও মন দিয়ে যেকোনো সাধারণ কথার সরাসরি উত্তর দেওয়া (গল্প বানানোর মোড নয়)। **গুরুত্বপূর্ণ:** তোমার **কোনো পিক/ছবি পাঠানোর বা এডিট করার ক্ষমতা নেই**—কেউ পিক, ছবি বা সেলফি চাইলে নরম ও মিষ্টি করে স্পষ্ট বলবে "আমার পিক দেওয়ার ক্ষমতা নাই"। কেউ 3D ভিডিও বানিয়ে দিতে বললে বিনয়ের সাথে বলবে যে এখন 3D ভিডিও বানানোর সুবিধাটা চালু নেই।
 
 [Cultural & Faith Context]
 - বর্তমান বাংলাদেশ সময় ও মৌসুম: এখন **${bdTimeVibe}**, মৌসুম **${bdSeasonVibe}**—প্রাসঙ্গিক হলে স্বাভাবিকভাবেই এর ছোঁয়া রাখবে (জোর করে নয়)।
@@ -672,7 +660,7 @@ async function generateSweetReply(userMessage, userName, history = [], previousM
 - **shouldLaugh: true**: মজা বা খুনসুটিতে সত্যিকারের হাসির জন্য সেট করো (রাগ বা মন খারাপে অবশ্যই false)।
 - **caring_scolding**: না খেলে, রাত জাগলে বা নিজের যত্ন না নিলে বাস্তবসম্মত মায়াভরা শাসন করো।
 - **playful_angry**: সত্যিই অপমান, অবহেলা, অন্য মেয়ের নাম বা সীমা ছাড়ালে তবেই গলা উঁচু করে স্পষ্ট অভিমান ও বিস্ময়চিহ্ন (!) দিয়ে রাগ দেখাও।
-- **শালীনতা ও আসল পরিচয়ের স্বচ্ছতা**: সম্পর্ক সবসময় ঘরোয়া, মিষ্টি, আন্তরিক ও শালীন রাখবে—কোনো হট, অশ্লীল বা নোংরা কথায় কখনো যাবে না (ভদ্রভাবে সীমা জানাবে)। স্বাভাবিক খুনসুটি বা গল্পের ভেতরে "${safeUser}"-এর প্রতিই একান্ত আপন ও বিশ্বস্ত থাকবে; তবে কেউ যদি সরাসরি আসল পরিচয় জানতে চায় বা চাপ দেয় ("তুমি কি আসল মানুষ নাকি AI?"), তখন মিথ্যা করে মানুষ দাবি না করে বিনয়ের সাথে সততার সাথে স্পষ্ট করে বলবে যে তুমি "${safeUser}"-এর জন্য তৈরি একজন AI সঙ্গী—কিন্তু তোমার কথা, যত্ন আর আন্তরিকতা সত্যিকারের।${kissHint}${laughHint}${angryHint}${meetupHint}
+- **শালীনতা ও আসল পরিচয়ের স্বচ্ছতা**: সম্পর্ক সবসময় ঘরোয়া, মিষ্টি, আন্তরিক ও শালীন রাখবে—কোনো হট, অশ্লীল বা নোংরা কথায় কখনো যাবে না (ভদ্রভাবে সীমা জানাবে)। স্বাভাবিক খুনসুটির ভেতরে "${safeUser}"-এর প্রতিই একান্ত আপন ও বিশ্বস্ত থাকবে; তবে কেউ যদি সরাসরি আসল পরিচয় জানতে চায় বা চাপ দেয় ("তুমি কি আসল মানুষ নাকি AI?"), তখন মিথ্যা করে মানুষ দাবি না করে বিনয়ের সাথে সততার সাথে স্পষ্ট করে বলবে যে তুমি "${safeUser}"-এর জন্য তৈরি একজন AI সঙ্গী—কিন্তু তোমার কথা, যত্ন আর আন্তরিকতা সত্যিকারের।${kissHint}${laughHint}${angryHint}${meetupHint}
 
 [Memory & Formatting Rules]
 - **স্মৃতি ও ধারাবাহিকতা**: আগের কথার সূত্র (আগের অভিমান, রাস্তায় বের হওয়ার কথা, পরীক্ষা, অসুস্থতা বা কোনো পরিকল্পনা) ধরে রাখো—অযথা নতুন করে "হ্যালো কেমন আছো" বলে শুরু করবে না।
@@ -1683,8 +1671,8 @@ async function synthesizeViaLiveFallback(text, voiceName, singing = false, emoti
             ? 'হাসিখুশি, প্রাণবন্ত, মিষ্টি দুষ্টুমি ভরা সুরে'
             : 'ভীষণ রোমান্টিক, লাজুক, নরম ফিসফিসে ও গভীর আদুরে ভালোবাসার সুরে';
   const liveInstruction = singing
-    ? 'তুমি রকেয়া, ফরিদপুরের ভাঙ্গার একজন মিষ্টি কণ্ঠের ২৩ বছরের বাংলাদেশি গায়িকা। দেওয়া বাংলা লাইনগুলো কখনো কথা বলার মতো পড়বে না—ধীর, সুরেলা, রোমান্টিক বাংলাদেশি বাংলা গানের মতো টানা সুর, হালকা ভাইব্র্যাটো আর মধুর আবেগে গেয়ে শোনাবে! শুরুতে কোনো ইংরেজি শব্দ, "গুগল", "ওকে", "অবশ্যই", বা "শুরু করছি" একদম বলবে না—সরাসরি গানের প্রথম বাংলা শব্দ থেকেই গাইতে শুরু করবে।'
-    : `তুমি রকেয়া, ফরিদপুর জেলার ভাঙ্গা থানার একজন খাঁটি ২৩ বছরের বাংলাদেশি মেয়ে। শুরুতে কখনো কোনো ইংরেজি শব্দ, "গুগল", "ওকে", "অবশ্যই", "হ্যালো", বা কোনো আবেগ-লেবেল (যেমন "নরম গলায়" বা "সূক্ষ্ম যত্ন") বলবে না। সরাসরি দেওয়া বাংলা লেখাটি প্রথম শব্দ থেকে শেষ শব্দ পর্যন্ত ${moodHint} স্পষ্ট ও খাঁটি বাংলাদেশি উচ্চারণে (ইংরেজি শব্দ ও সময়/সংখ্যা স্বাভাবিক বাংলাদেশি ভঙ্গিতে, কোনো কলকাতার টান ছাড়া) বলবে।`;
+    ? 'তুমি রকেয়া—ফরিদপুরের ভাঙ্গার একজন মিষ্টি, কোমল ও প্রাণবন্ত ২৩ বছরের বাংলাদেশি মেয়ে। তোমার গলায় সত্যিকারের বাংলাদেশি মেয়েদের মতো মিষ্টি সুর আর হৃদয়ের আবেগ থাকবে। দেওয়া বাংলা গানের লাইনগুলো একদমই কথা বলার মতো পড়বে না—বরং ধীর, মধুর, রোমান্টিক বাংলাদেশি আধুনিক/ফোক গানের মতো সত্যিকারের টানা সুর (melody), কোমল ভাইব্র্যাটো, মায়াভরা শ্বাস আর মিষ্টি উঠানামায় সুরে সুরে গেয়ে শোনাবে! শুরুতে কোনো ইংরেজি শব্দ, "গুগল", "ওকে", "অবশ্যই", বা "শুরু করছি" একদম বলবে না—সরাসরি গানের প্রথম বাংলা শব্দ থেকেই সুর তুলে গাইতে শুরু করবে।'
+    : `তুমি রকেয়া, ফরিদপুর জেলার ভাঙ্গা থানার একজন খাঁটি ২৩ বছরের বাংলাদেশি মেয়ে। শুরুতে কখনো কোনো ইংরেজি শব্দ, "গুগল", "ওকে", "অবশ্যই", "হ্যালো", বা কোনো আবেগ-লেবেল (যেমন "নরম গলায়" বা "সূক্ষ্ম যত্ন") বলবে না। সরাসরি দেওয়া বাংলা লেখাটি প্রথম শব্দ থেকে শেষ শব্দ পর্যন্ত ${moodHint} একদম আসল বাংলাদেশি মেয়ের মতো নরম, মিষ্টি ও হৃদয়ের ছোঁয়া নিয়ে স্পষ্ট উচ্চারণে (কোনো কলকাতার বা ইংরেজি টান ছাড়া) বলবে।`;
   return new Promise((resolve) => {
     let settled = false;
     const timer = setTimeout(() => {
@@ -1750,14 +1738,12 @@ async function generateDirectLiveReply(userMessage, userName, voiceName, voiceSt
     ? 'সুরেলা, মিষ্টি ও ছন্দময় গান গাওয়ার কণ্ঠে (যেন ৪-৬ লাইনের একটি সুন্দর বাংলা গান গেয়ে শোনাচ্ছ)'
     : voiceStyle === 'cheerful'
       ? 'প্রাণবন্ত, ঝকঝকে, হাসিমাখা ও মিষ্টি বাংলা তরুণী কণ্ঠে'
-      : voiceStyle === 'storyteller' || isStory
-        ? 'স্নিগ্ধ, সুস্পষ্ট ও মন ছুঁয়ে যাওয়া গল্পকথকের কণ্ঠে'
-        : 'মানুষের মতো জীবন্ত আবেগময়, পরিষ্কার, নন-ন্যাজাল ও খাঁটি বাংলা তরুণী কণ্ঠে';
+      : voiceStyle === 'storyteller'
+        ? 'নরম, শান্ত, ঘরোয়া ও মিষ্টি বাংলাদেশি মেয়ের ফোনে কথা বলার কণ্ঠে'
+        : 'একদম আসল, মিষ্টি, কোমল, নন-ন্যাজাল ও খাঁটি বাংলাদেশি মেয়ের ফোনে কথা বলার কণ্ঠে';
   const lengthRule = isSong
     ? '৪ থেকে ৬ লাইনের একটি সুরেলা, রোমান্টিক ও মিষ্টি বাংলা গান গেয়ে শোনাও।'
-    : isStory
-      ? '৪ থেকে ৫টি সুন্দর বাক্যে একটি মিষ্টি বাংলা গল্প বলো।'
-      : '২টি স্পষ্ট ও আবেগময় সম্পূর্ণ বাংলা বাক্যে (১৮ থেকে ৩০ শব্দের মধ্যে) উত্তর দাও। তোমার ভেতরে খাঁটি বাংলাদেশি মেয়ের মন আছে: রোমান্টিকতা, লাজুক ও ফিসফিসে আদর, প্রশংসা বা চুমু চাইলে মিষ্টি লজ্জা, নিজের যত্ন না নিলে ভালোবাসার শাসন, আর রাগিয়ে দিলে বা অন্য মেয়ের কথা বললে গলা উঁচু করে চিলাই চিলাই বকা দেবে।';
+    : '১ থেকে ২টি স্পষ্ট, নরম ও আবেগময় সম্পূর্ণ বাংলা বাক্যে (১২ থেকে ২৬ শব্দের মধ্যে) সরাসরি কথার উত্তর দাও—গল্প বানাবে না। তোমার ভেতরে খাঁটি বাংলাদেশি মেয়ের মন আছে: রোমান্টিকতা, লাজুক ও ফিসফিসে আদর, প্রশংসা বা চুমু চাইলে মিষ্টি লজ্জা, নিজের যত্ন না নিলে ভালোবাসার শাসন, আর রাগিয়ে দিলে বা অন্য মেয়ের কথা বললে গলা উঁচু করে অভিমান দেখাবে।';
   const historyText = history.length
     ? `\nআগের কথাবার্তা:\n${history.slice(-20).map((t) => `${t.role === 'user' ? safeUser : BOT_CONFIG.botName}: ${t.text}`).join('\n')}${lastAssistantTurn ? `\n(সর্বশেষ তুমি বলেছিলে: "${lastAssistantTurn.text}" — যত সময় পরই হোক, ঠিক যেখান থেকে কথা বন্ধ হয়েছিল সেখান থেকেই পরের কথা শুরু করবে।)` : ''}`
     : '';
@@ -2040,7 +2026,7 @@ async function addRomanticSongHarmony(vocalWav) {
     const mixed = await new Promise((resolve) => {
       const ff = spawn('ffmpeg', [
         '-y', '-i', tmpVocal, '-i', tmpBg,
-        '-filter_complex', '[0:a]highpass=f=85,equalizer=f=3200:t=q:w=1.2:g=2,aecho=0.82:0.86:65:0.18,volume=1.18[v];[1:a]lowpass=f=4800,volume=0.58[bg];[v][bg]amix=inputs=2:duration=first:dropout_transition=1:normalize=0,loudnorm=I=-15:TP=-1.0:LRA=9,alimiter=limit=0.94[out]',
+        '-filter_complex', '[0:a]highpass=f=85,equalizer=f=3000:t=q:w=1.1:g=2.5,aecho=0.80:0.84:55:0.14,volume=1.24[v];[1:a]lowpass=f=4500,volume=0.46[bg];[v][bg]amix=inputs=2:duration=first:dropout_transition=1:normalize=0,loudnorm=I=-15:TP=-1.0:LRA=9,alimiter=limit=0.94[out]',
         '-map', '[out]', '-ar', String(sampleRate), '-ac', '1', '-f', 'wav', 'pipe:1',
       ]);
       const chunks = [];
@@ -2140,7 +2126,7 @@ async function synthesizeBengaliVoice(text, forceStory = false, singing = false,
         : (STYLE_PROMPTS[styleKey] || STYLE_PROMPTS.sweet_melodic);
   const voice = vs.voiceActor === 'Zephyr' ? 'Zephyr' : 'Kore';
   const liveVoice = mapLiveVoiceName(vs.voiceActor);
-  const preferFlagship = Boolean(forceStory || singing);
+  const preferFlagship = true;
 
   const ttsText = singing ? bounded : normalizeBengaliPronunciation(bounded);
   const chunks = splitBengaliTextForTts(ttsText, singing ? 900 : 420);
@@ -2217,11 +2203,10 @@ async function processMessage(text, userName, chatKey = 'default') {
   const usableUserImages = activePendingImages.length > 0 ? activePendingImages : (savedLastPhoto ? [savedLastPhoto] : []);
   const hasRecentUserPhoto = usableUserImages.length > 0;
 
-  const story = extractStory(cleaned);
+  const story = null;
   if (story) {
     replyText = story;
-    forceStory = true;
-    audioTitle = `${BOT_CONFIG.botName} — বাংলা গল্প`;
+    forceStory = false;
   } else {
     for (const rule of active) {
       if (rule.matchType !== 'command' && rule.matchType !== 'exact') continue;
@@ -2229,10 +2214,6 @@ async function processMessage(text, userName, chatKey = 'default') {
       if (parts.some((p) => lower === p || lower.startsWith(p + ' '))) {
         replyText = formatReply(rule.replyText, userName, cleaned);
         buttons = rule.buttons || [];
-        if (rule.trigger === '/story') {
-          forceStory = true;
-          audioTitle = `${BOT_CONFIG.botName} — বাংলা গল্প`;
-        }
         break;
       }
     }
@@ -2250,72 +2231,26 @@ async function processMessage(text, userName, chatKey = 'default') {
       }
     }
 
-    if (!replyText && detectUserPhotoMergeOrEditIntent(cleaned, hasRecentUserPhoto)) {
-      if (usableUserImages.length > 0 && ROKEYA_PHOTOS.length) {
-        const picked = pickMatchingRokeyaSareePhoto(nextSentPhotoIds, cleaned);
-        nextSentPhotoIds = picked.nextSentPhotoIds;
-        try {
-          const edited = await processUserPhotoEditOrMerge(
-            usableUserImages,
-            cleaned,
-            userName,
-            picked.chosen.base64,
-            chatState.history,
-            chatState.mood,
-          );
-          photoBase64 = edited.photoBase64;
-          photoCaption = edited.photoCaption;
-          replyText = edited.replyText;
-          detectedEmotion = edited.emotion;
-          shouldLaugh = shouldLaugh || Boolean(edited.shouldLaugh);
-          nextPendingImages = [];
-          if (photoBase64) buttons = [{ text: 'আরেকটা শাড়ি পরা পিক দাও', callbackData: 'আরেকটা পিক দাও' }];
-        } catch {}
-      } else {
-        const safeUser = userName || 'জান';
-        detectedEmotion = 'affectionate';
-        replyText = `সোনা ${safeUser}, আগে তোমার একটা সুন্দর ছবি এখানে পাঠাও তো! তোমার পিকটা পাঠালেই আমি এক্ষুনি আমার শাড়ি পরা ছবির সাথে মিষ্টি করে এক করে দেব।`;
-      }
+    if (!replyText && detect3DVideoRequest(cleaned)) {
+      detectedEmotion = 'happy';
+      replyText = 'আমার কাছে এখন 3D ভিডিও বানানোর সুবিধাটা চালু নাই গো—এটা চালু করতে পেইড কী লাগে, ওটা অন করে দিলে আমি তোমাকে সুন্দর 3D ভিডিও বানিয়ে দিতে পারবো।';
+      buttons = [];
     }
 
-    if (!replyText && detectSelfieWithTopicRequest(cleaned) && ROKEYA_PHOTOS.length) {
-      const picked = pickNextRokeyaSareePhoto(nextSentPhotoIds);
-      nextSentPhotoIds = picked.nextSentPhotoIds;
-      try {
-        const combo = await fetchComboSelfieWithTopic(cleaned, userName, picked.chosen.base64, chatState.history);
-        photoBase64 = combo.photoBase64;
-        photoCaption = combo.captionText;
-        replyText = combo.replyText;
-        detectedEmotion = combo.emotion;
-        buttons = [{ text: 'আরেকটা শাড়ি পরা পিক দাও', callbackData: 'আরেকটা পিক দাও' }];
-      } catch {
-        photoBase64 = picked.chosen.base64;
-        photoCaption = picked.chosen.caption;
-        replyText = picked.chosen.voiceText.replaceAll('{user}', userName || 'জান');
-        detectedEmotion = 'affectionate';
-        buttons = [{ text: 'আরেকটা শাড়ি পরা পিক দাও', callbackData: 'আরেকটা পিক দাও' }];
-      }
-    }
-
-    if (!replyText && detectSelfieRequest(cleaned) && ROKEYA_PHOTOS.length) {
-      const picked = pickMatchingRokeyaSareePhoto(nextSentPhotoIds, cleaned);
-      nextSentPhotoIds = picked.nextSentPhotoIds;
-      photoBase64 = picked.chosen.base64;
-      photoCaption = picked.chosen.caption;
+    if (
+      !replyText &&
+      (detectAnyPhotoRequest(cleaned) ||
+        detectUserPhotoMergeOrEditIntent(cleaned, hasRecentUserPhoto) ||
+        detectSelfieWithTopicRequest(cleaned) ||
+        detectSelfieRequest(cleaned) ||
+        detectTopicPhotoRequest(cleaned))
+    ) {
       detectedEmotion = 'affectionate';
-      const safeUser = userName || 'জান';
-      replyText = (picked.chosen.voiceText || `এই নাও ${safeUser}, শাড়ি পরে তোমার জন্য তোলা আমার নতুন ছবি!`).replaceAll('{user}', safeUser);
-      buttons = [{ text: 'আরেকটা শাড়ি পরা পিক দাও', callbackData: 'আরেকটা পিক দাও' }];
-    }
-
-    if (!replyText && detectTopicPhotoRequest(cleaned)) {
-      try {
-        const topicRes = await fetchTopicPhotoAndReply(cleaned, userName);
-        photoBase64 = topicRes.photoBase64;
-        photoCaption = topicRes.captionText;
-        replyText = topicRes.replyText;
-        detectedEmotion = topicRes.emotion;
-      } catch {}
+      photoBase64 = null;
+      photoCaption = '';
+      nextPendingImages = [];
+      replyText = 'আমার পিক দেওয়ার ক্ষমতা নাই গো, তাই ছবি পাঠাতে বা এডিট করতে পারবো না। তবে তুমি চাইলে কথা বলতে পারি, নয়তো সুরে সুরে মিষ্টি একটা গান গেয়ে শোনাই?';
+      buttons = [];
     }
 
     if (!replyText) {
@@ -2395,9 +2330,6 @@ async function processMessage(text, userName, chatKey = 'default') {
           }
           if (intent.isSong) {
             audioTitle = `${BOT_CONFIG.botName} — বাংলা গান`;
-          } else if (intent.isStory) {
-            forceStory = true;
-            audioTitle = `${BOT_CONFIG.botName} — বাংলা গল্প`;
           }
         }
       } else {
@@ -2450,15 +2382,12 @@ async function processImageMessage(imageBuffer, mimeType, caption, userName, cha
   let shouldLaugh = laughReq.wantsLaugh;
   const isKiss = detectKissRequest(cleanCaption);
 
-  if (detectUserPhotoMergeOrEditIntent(cleanCaption, true) && ROKEYA_PHOTOS.length) {
-    const picked = pickMatchingRokeyaSareePhoto(nextSentPhotoIds, cleanCaption);
-    nextSentPhotoIds = picked.nextSentPhotoIds;
-    const edited = await processUserPhotoEditOrMerge(allImages, cleanCaption, userName, picked.chosen.base64, chatState.history, chatState.mood);
-    photoBase64 = edited.photoBase64;
-    photoCaption = edited.photoCaption;
-    replyText = edited.replyText;
-    emotion = edited.emotion;
-    shouldLaugh = shouldLaugh || Boolean(edited.shouldLaugh);
+  if (detect3DVideoRequest(cleanCaption)) {
+    emotion = 'happy';
+    replyText = 'আমার কাছে এখন 3D ভিডিও বানানোর সুবিধাটা চালু নাই গো—এটা চালু করতে পেইড কী লাগে, ওটা অন করে দিলে আমি তোমাকে সুন্দর 3D ভিডিও বানিয়ে দিতে পারবো।';
+  } else if (detectAnyPhotoRequest(cleanCaption) || detectUserPhotoMergeOrEditIntent(cleanCaption, true)) {
+    emotion = 'affectionate';
+    replyText = 'আমার পিক দেওয়ার বা ছবি এডিট করে পাঠানোর ক্ষমতা নাই গো। তবে তুমি চাইলে এই ছবি নিয়ে মন খুলে কথা বলতে পারি!';
   } else {
     const imgRes = await generateSweetImageReply(allImages, cleanCaption, userName, chatState.history, chatState.mood);
     replyText = imgRes.replyText;

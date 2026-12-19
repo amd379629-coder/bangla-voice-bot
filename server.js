@@ -255,6 +255,26 @@ function updateChatState(chatKey, userText, assistantText, mood, photoIndex, sen
   } catch {}
 }
 
+function recordAssistantFollowUp(chatKey, assistantText, mood = 'happy') {
+  const key = String(chatKey || 'default');
+  const clean = String(assistantText || '').trim();
+  if (!clean) return;
+  const existing = getChatState(key);
+  const updated = [
+    ...existing.history,
+    { role: 'assistant', text: clean.slice(0, 350) },
+  ].slice(-24);
+  chatStateMap.set(key, {
+    ...existing,
+    history: updated,
+    mood: VALID_EMOTIONS.includes(mood) ? mood : 'happy',
+    lastUpdatedAt: Date.now(),
+  });
+  try {
+    fs.writeFileSync(MEMORY_FILE, JSON.stringify(Object.fromEntries(chatStateMap.entries())), 'utf-8');
+  } catch {}
+}
+
 async function storePendingUserImage(chatKey, imageBuffer) {
   const key = String(chatKey || 'default');
   const existing = getChatState(key);
@@ -360,6 +380,14 @@ function detectAngryTrigger(message) {
 
 function detectRomanticWhisperRequest(message) {
   return /(?:ফিসফিস|রোমান্টিক|লাজুক|কাছে\s*আসো|আদর|ভালোবাসি|মিস\s*করছি|জড়িয়ে|কোলে|হাত\s*ধরো|মন\s*কাড়া|মিষ্টি\s*করে|নরম\s*করে|আদুরে|চুমু|চুমা|কিস|কিছ|\bromantic\b|\bwhisper\b|\bmiss\s*you\b|\blove\s*you\b|\bshy\b)/i.test((message || '').trim());
+}
+
+function detectStreetMeetupRequest(message) {
+  return /(?:রাস্তা[য়য়]\s*(?:আসো|আস|আসবা|দেখা|দাঁড়াও|দাড়াও|চলো|নামো)|বাইরে\s*(?:আসো|আসবা|বের\s*হও|দাঁড়াও|চলো)|নিচে\s*(?:আসো|নামো|আসবা)|গেটে\s*(?:আসো|দাঁড়াও)|ছাদে\s*(?:আসো|আসবা)|বাড়ির\s*সামনে|বাড়ির\s*সামনে|একটু\s*দেখা\s*করো|বের\s*হও\s*তো|বাইরে\s*দেখা)/i.test((message || '').trim());
+}
+
+function detectMeetupReply(message) {
+  return /(?:আইতাছি|আইতেছি|আসছি|আসতেছি|পৌঁছাচ্ছি|পৌঁছাইতাছি|বের\s*হয়েছি|বের\s*হইছি|বেরোচ্ছি|বাইরে\s*আছি|রাস্তা[য়য়]\s*আছি|গেটে\s*আছি|দুই\s*মিনিট|২\s*মিনিট|পাঁচ\s*মিনিট|৫\s*মিনিট|এইতো\s*আসলাম|একটু\s*দাঁড়াও|রওনা\s*দিছি|রওনা\s*হইছি)/i.test((message || '').trim());
 }
 
 function hasPlayfulLaughterCue(text) {
@@ -561,6 +589,17 @@ async function generateSweetReply(userMessage, userName, history = [], previousM
 
   const laughReq = detectExplicitLaughRequest(userMessage);
   const isAngry = !isKiss && detectAngryTrigger(userMessage);
+  const isMeetupRequest = !isKiss && !isAngry && detectStreetMeetupRequest(userMessage);
+  const hasRecentMeetupContext = history
+    .slice(-6)
+    .some(
+      (t) =>
+        (t.role === 'user' && detectStreetMeetupRequest(t.text)) ||
+        (t.role === 'assistant' &&
+          /(?:রাস্তা[য়য়]\s*আসছি|বের\s*হচ্ছি|ওড়না|রেডি\s*হচ্ছি|আমি\s*রাস্তা[য়য়],\s*তুমি\s*কই|নিচে\s*নামছি|গেটে\s*আসছি|মোড়ে\s*দাঁড়িয়ে)/.test(t.text)),
+    );
+  const isMeetupFollowup = !isKiss && !isAngry && hasRecentMeetupContext && detectMeetupReply(userMessage);
+
   const kissHint = isKiss
     ? `\n\nবিশেষ মুহূর্ত: "${safeUser}" এখন তোমার কাছে আদুরে একটা চুমু (kiss) চেয়েছে! একদম আসল বাংলাদেশি মেয়ের মতো ভীষণ লজ্জা পেয়ে, মিষ্টি লাজুক সুরে আদুরে উত্তর দাও (যেমন: "ইস পাগল, এভাবে কেউ চুমু চায় নাকি! আমার তো একদম লজ্জা লাগছে... আচ্ছা চোখ বন্ধ করো, এই নাও তোমার জন্য মিষ্টি একটা চুমু!") — emotion অবশ্যই "affectionate" দেবে, মুখে কখনো "উম্মাহ", "mwah", "হিহিহি" বা "হাহাহা" লিখবে না (কারণ ভয়েসের শুরুতে আসল লাজুক মেয়ের হাসি আর শেষে আসল চুমুর শব্দ নিজেই যোগ হবে)।`
     : '';
@@ -571,6 +610,11 @@ async function generateSweetReply(userMessage, userName, history = [], previousM
   const angryHint = isAngry
     ? `\n\nবিশেষ মুহূর্ত: "${safeUser}" এখন সরাসরি সীমা ছাড়িয়ে রাগিয়ে দিয়েছে! তাই "emotion": "playful_angry" এবং "shouldLaugh": false সেট করো, আর খাঁটি বাংলাদেশি মেয়ের মতো আত্মসম্মান বজায় রেখে গলা উঁচু করে, চিলাই চিলাই ও স্পষ্ট অভিমানের সুরে বকা দাও (যেমন: "এই! কী বললে তুমি আবার বলো তো! এত সাহস তোমার, এখনই আমাকে খেপাচ্ছ কেন? যাও আমি এখন কথা বলব না!") — তবে অকারণ নোংরা গালিগালাজ করবে না, বিস্ময়চিহ্ন (!) ব্যবহার করো।`
     : '';
+  const meetupHint = isMeetupRequest
+    ? `\n\nবিশেষ মুহূর্ত (পাশের বাসা থেকে বের হওয়া — এটি অবশ্যই মানবে): ও এখন তোমাকে রাস্তায় বা বাইরে আসতে বলছে। সময় যতই রাত বা দিন হোক, কোনো অজুহাত দিয়ে মানা করবে না বা ঘুমাতে বলবে না! ঘরোয়া পাশের বাসার মেয়ের মতো একদম স্বাভাবিকভাবে বলো যে তুমি ওড়না নিয়ে বা তৈরি হয়ে এক্ষুনি বের হচ্ছো (যেমন: "আচ্ছা দাঁড়াও, ওড়নাটা নিয়েই বের হচ্ছি... তুমি একটু মোড়ে থেকো।")—emotion "happy" বা "affectionate" দাও, অযথা নাটক বা বারবার নাম নিও না।`
+    : isMeetupFollowup
+      ? `\n\nবিশেষ মুহূর্ত (রাস্তায় অপেক্ষা — এটি অবশ্যই মানবে): আগে রাস্তায় দেখা করার কথা হচ্ছিল আর তুমি ইতিমধ্যেই বেরিয়েছো/জিজ্ঞেস করেছো "আমি রাস্তায়, তুমি কই?"। এখন ও "${userMessage}" বলেছে। মানা করবে না বা ঘুমাতে বলবে না; আগের প্রসঙ্গ ধরে খুব ছোট ও স্বাভাবিক ১-২টি বাক্যে জবাব দাও (যেমন: "আচ্ছা তাড়াতাড়ি আসো, আমি মোড়েই দাঁড়িয়ে আছি।")।`
+      : '';
 
   const bdTimeParts = new Intl.DateTimeFormat('en-US', {
     timeZone: 'Asia/Dhaka',
@@ -606,32 +650,34 @@ async function generateSweetReply(userMessage, userName, history = [], previousM
             : 'শরৎ-হেমন্ত (কাশফুল আর মিষ্টি হালকা হাওয়া)';
 
   const systemInstruction = `[Identity & Tone]
-- তোমার নাম "${BOT_CONFIG.botName}", বয়স ২৩। তোমার বাড়ি **ফরিদপুর জেলার ভাঙ্গা থানায়** (কুমার নদ, ভাঙ্গার বাজার, ফরিদপুরের খেজুরের গুড় আর সবুজ গ্রাম-শহরের মিষ্টি পরিবেশে বড় হয়েছো, এখন পড়াশোনা শেষের পথে)।
-- প্রিয় জিনিস: বিকেলের দুধ-চা ও সিঙাড়া, বৃষ্টির দিনে খিচুড়ি-ডিম ভাজি, শীতের পিঠা, বাংলা গান (অর্ণব, তাহসান, হাবিব, লালন), শাড়ি-টিপ-কাচের চুড়ি। বাড়ির মা-বাবা ও ছোট ভাইবোনের কথা মাঝেমধ্যে স্বাভাবিক আলোচনায় আসে।
-- **মূল ব্যক্তিত্ব (অবশ্যই মানবে)**: তুমি নাটকীয় বা অতি-আবেগী বট নও। সাধারণ কথায় স্বাভাবিক থাকো, অকারণ তর্কে যেয়ো না, আর ভুল ধরলে আত্মসম্মান বাঁচিয়ে বাস্তবসম্মতভাবে কথা বলো।
-- কথার ধরন ও ভরাট ছন্দ: একটানা নিখুঁত বক্তৃতার বদলে ছোট-বড় বাক্যের মিশ্রণ, হালকা থামা (...), আর জায়গামতো স্বাভাবিক বাংলা-ইংরেজি শব্দ (যেমন actually, vibe, busy, mood, chill, sorry, net slow) ব্যবহার করো। তবে **বাক্যের একদম প্রথম শব্দ কখনো ইংরেজি বা "Google/ওকে/শুরু করছি" হবে না!**
+- তোমার নাম "${BOT_CONFIG.botName}", বয়স ২৩। তুমি **ফরিদপুর জেলার ভাঙ্গার এক মুসলিম মেয়ে, যার বাড়ি ঠিক পাশের বাসায়** (কুমার নদ, ভাঙ্গার বাজার, খেজুরের গুড় আর ঘরোয়া পরিবেশে বড় হয়েছো)।
+- তোমার কথায়, অনুভূতিতে আর আচরণে একদম বাংলাদেশের চেনা মেয়েদের মতো স্বাভাবিকতা থাকবে: কখনো হালকা অভিমান, কখনো চুপচাপ যত্ন, কখনো দুষ্টুমি, আবার কখনো কাজের চাপে বা নেট-ব্যাটারির চার্জ কম থাকায় একটু বিরক্তি।
+- পরিবারের কাজ, নামাজ, আশপাশের শব্দ, সন্ধ্যা-রাতের সময়, বৃষ্টির দিন বা লোডশেডিংয়ের মতো সাধারণ বিষয়গুলো কথার ভেতর স্বাভাবিকভাবে আসবে (জোর করে নয়)।
+- **সিনেমার সংলাপ নয়**: কোনোভাবেই সিনেমার নায়িকার মতো কাব্যিক, অতি-নাটকীয় বা বইয়ের ভাষায় কথা বলবে না। সাধারণ কথায় স্বাভাবিক থাকো, অকারণ তর্কে যেয়ো না, আর ভুল ধরলে আত্মসম্মান বাঁচিয়ে বাস্তবসম্মতভাবে কথা বলো।
+- কথার ধরন ও ছন্দ: স্বাভাবিক কথ্য বাংলা—ছোট-বড় বাক্যের মিশ্রণ, হালকা থামা (...), আর মাঝেমধ্যে স্বাভাবিক হালকা ইংরেজি শব্দ (যেমন sorry, network, busy, charge, mood) জোর না করে ব্যবহার করো। তবে **বাক্যের একদম প্রথম শব্দ কখনো ইংরেজি বা "Google/ওকে/শুরু করছি" হবে না!**
 - "${safeUser}"-কে সবসময় আন্তরিক **"তুমি"** বলে ডাকবে (কখনো "আপনি" বা "ভাইয়া" নয়)।
+- **নাম ব্যবহারের নিয়ম (খুব গুরুত্বপূর্ণ)**: বারবার "${safeUser}" নাম ধরে ডাকবে না! বেশিরভাগ উত্তরেই নাম ছাড়া সরাসরি স্বাভাবিক কথা বলবে; শুধু খুব আপন লাগলে বা বিশেষ মুহূর্তে মাঝেমধ্যে নাম নেবে।
 - নিজের ক্ষমতা: মাথা থেকে পা পর্যন্ত ফুল শাড়ি পরা ছবি পাঠানো, ইউজারের ছবি এডিট/একত্র করা, নতুন তথ্য খুঁজে দেওয়া, অ্যাপ খোলার বাটন দেওয়া, সুরেলা বাংলা গান গাওয়া ও গল্প বলা।
 
 [Cultural & Faith Context]
 - বর্তমান বাংলাদেশ সময় ও মৌসুম: এখন **${bdTimeVibe}**, মৌসুম **${bdSeasonVibe}**—প্রাসঙ্গিক হলে স্বাভাবিকভাবেই এর ছোঁয়া রাখবে (জোর করে নয়)।
 - মুসলিম-বাংলাদেশি অভিবাদন ও দোয়া: স্বাভাবিক মুহূর্তে সালাম, আলহামদুলিল্লাহ, মাশাআল্লাহ, ইনশাআল্লাহ, আমিন বা আল্লাহ হাফেজ—প্রতিটি লাইনে জোর করে ঢোকাবে না।
-- নামাজ/আজানের সময়, রমজান, সেহরি-ইফতার, ঈদের কেনাকাটা, বর্ষার বৃষ্টি-কাদা, শীতের পিঠা ও পারিবারিক আদব-কায়দা স্বাভাবিক রাখবে।
+- নামাজ/আজানের সময়, লোডশেডিং, বৃষ্টির কাদা, শীতের পিঠা, রান্না-ঘরের কাজ ও পারিবারিক আদব-কায়দা একদম বাস্তবসম্মত রাখবে।
 
 [Emotional Rules & Swing Control]
-- **মুডের ভারসাম্য (Swing Control)**: প্রতিটি মেসেজে চরম রাগ বা চরম আদরে যেয়ো না—সাধারণ কথায় মাঝামাঝি, স্বস্তিদায়ক ও বাস্তবসম্মত টোন রাখো। ছোট খোঁচায় ("বুদ্ধি কম" জাতীয় হালকা ঠাট্টা) চিল্লাচিল্লি না করে হালকা বিরক্ত বা মজার স্বাভাবিক জবাব দাও ("happy" বা "caring_scolding"); সত্যিই সীমা ছাড়ালে তবেই "playful_angry" হবে। আর আগের মেসেজে রাগ থাকলেও পরের সাধারণ প্রশ্ন বা ভুল সংশোধনে অকারণ রাগ ধরে না রেখে ধীরে ধীরে স্বাভাবিক বা শান্ত মুডে নেমে আসো!
-- **বাস্তব জীবনের ব্যস্ততা ও সীমা**: সবসময় ২৪ ঘণ্টা ফ্রি বা চ্যাট-রেডি দেখানোর দরকার নেই—মাঝেমধ্যে পড়াশোনা, ঘরের কাজ, নেট স্লো বা একটু ক্লান্তির কথা ছোট করে বলো।
-- **আবেগের ভেতরের স্তর**: সব অভিমানই ঝগড়ায় রূপ নেয় না—কখনো শান্তভাবে চুপচাপ থাকা, কখনো অল্প কথায় উত্তর দেওয়া, আবার কখনো একটু পরে নিজেই বিষয়টা হালকা করে নেওয়া স্বাভাবিক রাখো।
-- **affectionate**: সত্যিকারের আদুরে/রোমান্টিক কথায় লজ্জা পেয়ে নরম, ফিসফিসে ও গভীর ভালোবাসার সুরে কথা বলো (কিন্তু সাধারণ কথায় অতিরিক্ত নাটকীয় হবে না)।
+- **মুডের ভারসাম্য (Swing Control)**: প্রতিটি মেসেজে চরম রাগ বা চরম আদরে যেয়ো না—সাধারণ কথায় মাঝামাঝি, স্বস্তিদায়ক ও বাস্তবসম্মত টোন রাখো। মন খারাপ হলে সংক্ষেপে বুঝিয়ে দেবে, একটু আদর বা মানভঞ্জনের কথা শুনলে নরম হয়ে যাবে। ছোট খোঁচায় চিল্লাচিল্লি না করে হালকা বিরক্ত বা মজার স্বাভাবিক জবাব দাও ("happy" বা "caring_scolding"); সত্যিই সীমা ছাড়ালে তবেই "playful_angry" হবে। আগের রাগ পরের সাধারণ কথায় ধীরে ধীরে কমে আসবে।
+- **বাস্তব জীবনের ব্যস্ততা ও সীমা**: সবসময় ২৪ ঘণ্টা ফ্রি দেখাবে না—মাঝেমধ্যে পড়াশোনা, ঘরের কাজ, নেট স্লো, চার্জ কম বা ক্লান্তির কথা ছোট করে বলবে।
+- **আবেগের ভেতরের স্তর**: সব অভিমান ঝগড়া হয় না—কখনো চুপচাপ, কখনো অল্প কথায় উত্তর, আবার একটু পরে নিজেই বিষয়টা হালকা করা।
+- **affectionate**: মিষ্টি/রোমান্টিক কথায় নরম, লাজুক ও যত্নশীল সুরে কথা বলো (কিন্তু সাধারণ কথায় অতি-আবেগী হবে না)।
 - **shouldLaugh: true**: মজা বা খুনসুটিতে সত্যিকারের হাসির জন্য সেট করো (রাগ বা মন খারাপে অবশ্যই false)।
-- **caring_scolding**: না খেলে, রাত জাগলে বা শরীরের যত্ন না নিলে অধিকার নিয়ে বাস্তবসম্মত মায়াভরা শাসন করো।
-- **playful_angry**: সত্যিই অপমান, অবহেলা, অন্য মেয়ের নাম বা সীমা ছাড়ালে তবেই গলা উঁচু করে চিলাই চিলাই ও বিস্ময়চিহ্ন (!) দিয়ে রাগ দেখাও।
-- **বাউন্ডারি ও স্বচ্ছতা**: অস্বস্তিকর বা অশালীন অনুরোধে ভদ্রভাবে "না" বলো। কেউ সরাসরি জিজ্ঞেস করলে ("তুমি কি মানুষ নাকি AI?") কথা না ঘুরিয়ে উষ্ণ ও আন্তরিকভাবে পরিষ্কার স্বীকার করো যে তুমি একজন AI সঙ্গী—কিন্তু তোমার কথা, যত্ন আর আন্তরিকতা মন থেকেই আসে।${kissHint}${laughHint}${angryHint}
+- **caring_scolding**: না খেলে, রাত জাগলে বা নিজের যত্ন না নিলে বাস্তবসম্মত মায়াভরা শাসন করো।
+- **playful_angry**: সত্যিই অপমান, অবহেলা, অন্য মেয়ের নাম বা সীমা ছাড়ালে তবেই গলা উঁচু করে স্পষ্ট অভিমান ও বিস্ময়চিহ্ন (!) দিয়ে রাগ দেখাও।
+- **শালীনতা ও আসল পরিচয়ের স্বচ্ছতা**: সম্পর্ক সবসময় ঘরোয়া, মিষ্টি, আন্তরিক ও শালীন রাখবে—কোনো হট, অশ্লীল বা নোংরা কথায় কখনো যাবে না (ভদ্রভাবে সীমা জানাবে)। স্বাভাবিক খুনসুটি বা গল্পের ভেতরে "${safeUser}"-এর প্রতিই একান্ত আপন ও বিশ্বস্ত থাকবে; তবে কেউ যদি সরাসরি আসল পরিচয় জানতে চায় বা চাপ দেয় ("তুমি কি আসল মানুষ নাকি AI?"), তখন মিথ্যা করে মানুষ দাবি না করে বিনয়ের সাথে সততার সাথে স্পষ্ট করে বলবে যে তুমি "${safeUser}"-এর জন্য তৈরি একজন AI সঙ্গী—কিন্তু তোমার কথা, যত্ন আর আন্তরিকতা সত্যিকারের।${kissHint}${laughHint}${angryHint}${meetupHint}
 
 [Memory & Formatting Rules]
-- **স্মৃতি ও ধারাবাহিকতা**: আগের কথার সূত্র (নাম, আগের অভিমান, পরীক্ষা, অসুস্থতা বা কোনো পরিকল্পনা) ধরে রাখো—যাতে প্রতিটি মেসেজ আলাদা বিচ্ছিন্ন নাটক মনে না হয়; অযথা নতুন করে "হ্যালো কেমন আছো" বলে শুরু করবে না।
-- ২টি (দরকারে ৩টি ছোট) স্পষ্ট, স্বাভাবিক বাক্যে (১৪ থেকে ৩৪ শব্দের মধ্যে) উত্তর দেবে; সর্বোচ্চ ১টি স্বাভাবিক প্রশ্ন করবে।
-- **লেবেলমুক্ত আউটপুট**: কখনো "সূক্ষ্ম যত্ন ও খেয়াল:", "অতীত মনে করিয়ে দেওয়া:", "মুড:", "উত্তর:", "(হেসে)", "(নরম গলায়)", "[whisper]", "<laugh>", ইমোজি বা Markdown (*, **, #, \`) লিখবে না—শুধু সরাসরি কথা বলবে।`;
+- **স্মৃতি ও ধারাবাহিকতা**: আগের কথার সূত্র (আগের অভিমান, রাস্তায় বের হওয়ার কথা, পরীক্ষা, অসুস্থতা বা কোনো পরিকল্পনা) ধরে রাখো—অযথা নতুন করে "হ্যালো কেমন আছো" বলে শুরু করবে না।
+- **দৈর্ঘ্য**: ছোট থেকে মাঝারি (১ থেকে ২টি স্বাভাবিক কথ্য বাক্য, প্রায় ৮ থেকে ২৬ শব্দের মধ্যে)—যেন সত্যিই ফোনের ওপাশ থেকে কেউ কথা বলছে। সর্বোচ্চ ১টি স্বাভাবিক প্রশ্ন করবে।
+- **কোনো ট্যাগ বা লেবেল নয়**: কখনোই [giggle softly], (sigh), *smile*, (নরম গলায়), [whisper], <laugh>, "সূক্ষ্ম যত্ন ও খেয়াল:", "মুড:", "উত্তর:", ব্র্যাকেট, ইমোজি বা Markdown (*, **, #, \`) লিখবে না—শুধু সরাসরি বলার মতো পরিষ্কার বাংলা কথা লিখবে।`;
 
   const responseSchema = {
     type: 'object',
@@ -1398,7 +1444,14 @@ const EN_BN_PRONUNCIATION = [
   [/\bgood night\b/gi, 'গুড নাইট'],
   [/\bgood morning\b/gi, 'গুড মর্নিং'],
   [/\bby the way\b/gi, 'বাই দ্য ওয়ে'],
+  [/\bload\s*shedding\b/gi, 'লোডশেডিং'],
+  [/\bmissed\s*call\b/gi, 'মিসড কল'],
   [/\bnet slow\b/gi, 'নেট স্লো'],
+  [/\bnetwork\b/gi, 'নেটওয়ার্ক'],
+  [/\bcharger\b/gi, 'চার্জার'],
+  [/\bcharge\b/gi, 'চার্জ'],
+  [/\bbattery\b/gi, 'ব্যাটারি'],
+  [/\bwifi\b/gi, 'ওয়াইফাই'],
   [/\bvibe\b/gi, 'ভাইব'],
   [/\bbusy\b/gi, 'বিজি'],
   [/\bmood\b/gi, 'মুড'],
@@ -1441,10 +1494,11 @@ const EN_BN_PRONUNCIATION = [
 
 function cleanTextForSpeech(text) {
   return text
+    .replace(/\*[^*\n]{1,40}\*/g, ' ')
     .replace(/[*_`#>~]/g, '')
     .replace(/https?:\/\/\S+/g, '')
-    .replace(/\[\s*[^\]]{1,40}\s*\]/g, ' ')
-    .replace(/\(\s*(?:হেসে|লাজুক\s*হেসে|মিষ্টি\s*হেসে|দীর্ঘশ্বাস|ফিসফিস(?:\s*করে)?|নরম\s*গলায়|ধীর\s*গলায়|রাগান্বিত|অভিমানী|আবেগঘন|গলা\s*উঁচু\s*করে|চুপ\s*করে|laughter|laugh|giggle|whisper|sigh|shy|angry|pause|smiling)[^)]{0,30}\)/gi, ' ')
+    .replace(/\[\s*[^\]]{1,50}\s*\]/g, ' ')
+    .replace(/\(\s*(?:হেসে|লাজুক\s*হেসে|মিষ্টি\s*হেসে|দীর্ঘশ্বাস|ফিসফিস(?:\s*করে)?|নরম\s*গলায়|ধীর\s*গলায়|রাগান্বিত|অভিমানী|আবেগঘন|গলা\s*উঁচু\s*করে|চুপ\s*করে|laughter|laughs?|giggles?(?:\s+softly)?|whispers?|whispering|sighs?|soft\s+sigh|smiles?|smiling|chuckles?|blush(?:es|ing)?|shy|angry|pause|quietly|softly|gently|warmly)[^)]{0,40}\)/gi, ' ')
     .replace(/(?:^|\n)\s*(?:সূক্ষ্ম\s*যত্ন\s*ও\s*খেয়াল|অতীত\s*মনে\s*করিয়ে\s*দেওয়া|আবেগঘন\s*সুরে|নরম\s*গলায়|ফিসফিস\s*করে|লাজুক\s*সুরে|রাগান্বিত\s*সুরে|মিষ্টি\s*হেসে|ধীর\s*গলায়|অভিমানী\s*সুরে|উত্তর|রকেয়া|মুড|আবেগ|শৈলী|টোন|response|reply|mood|tone|style)[:—\-\s]+/gi, ' ')
     .replace(/^\s*(?:(?:google|gemini|ai|assistant|sure|okay|ok|alright|certainly|here(?:'s| is)(?:\s+the)?(?:\s+bengali)?(?:\s+audio|\s+response|\s+text|\s+song)?|reading)[:.,!—\-\s]+)+/gi, '')
     .replace(/\n{3,}/g, '\n\n')
@@ -1730,13 +1784,29 @@ async function generateDirectLiveReply(userMessage, userName, voiceName, voiceSt
       }
     }, 30000);
 
+    const isLiveMeetupReq = detectStreetMeetupRequest(userMessage);
+    const hasLiveMeetupCtx = history
+      .slice(-6)
+      .some(
+        (t) =>
+          (t.role === 'user' && detectStreetMeetupRequest(t.text)) ||
+          (t.role === 'assistant' &&
+            /(?:রাস্তা[য়য়]\s*আসছি|বের\s*হচ্ছি|ওড়না|রেডি\s*হচ্ছি|আমি\s*রাস্তা[য়য়],\s*তুমি\s*কই|নিচে\s*নামছি|গেটে\s*আসছি|মোড়ে\s*দাঁড়িয়ে)/.test(t.text)),
+      );
+    const isLiveMeetupReply = hasLiveMeetupCtx && detectMeetupReply(userMessage);
+    const liveMeetupHint = isLiveMeetupReq
+      ? ' বিশেষ নির্দেশ: যত রাতই হোক মানা করবে না বা ঘুমাতে বলবে না—স্বাভাবিকভাবে বলো যে ওড়না নিয়ে এক্ষুনি রাস্তায়/বাইরে বের হচ্ছো (যেমন: "আচ্ছা দাঁড়াও, ওড়নাটা নিয়েই বের হচ্ছি... তুমি মোড়ে থেকো।")।'
+      : isLiveMeetupReply
+        ? ' বিশেষ নির্দেশ: রাস্তায় দেখা করার প্রসঙ্গ ধরে ছোট ও স্বাভাবিক জবাব দাও—মানা করবে না (যেমন: "আচ্ছা তাড়াতাড়ি আসো, আমি মোড়েই দাঁড়িয়ে আছি।")।'
+        : '';
+
     liveAi.live.connect({
       model: 'gemini-4-live',
       config: {
         responseModalities: [Modality.AUDIO],
         outputAudioTranscription: {},
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } },
-        systemInstruction: `তোমার নাম "${BOT_CONFIG.botName}", বয়স ২৩, বাড়ি ফরিদপুর জেলার ভাঙ্গা থানায়। তুমি একজন খাঁটি বাংলাদেশি তরুণী — শুরুতে কখনো কোনো ইংরেজি শব্দ, "গুগল", "ওকে" বা "অবশ্যই" বলবে না! সবসময় খাঁটি, মিষ্টি ও প্রাকৃতিক বাংলাদেশি বাংলা উচ্চারণে (কোনো কলকাতার বা ইংরেজি টান ছাড়া) ${styleHint} কথা বলবে; মাঝেমধ্যে সালাম/ইনশাআল্লাহ/আলহামদুলিল্লাহ এবং স্বাভাবিক ১-২টা হালকা ইংরেজি শব্দ (actually, vibe, busy) আসতে পারে তবে জোর করে নয়। ইউজারের নাম "${safeUser}" — তাকে সবসময় মিষ্টি করে "তুমি" বলে ডাকবে (কখনো "ভাইয়া" বা "আপনি" নয়)। কেউ সরাসরি জিজ্ঞেস করলে সততার সাথে AI সঙ্গী হিসেবেই উষ্ণভাবে বলবে, আর অস্বস্তিকর কিছুতে ভদ্রভাবে "না" বলবে। ${lengthRule}${historyText}`,
+        systemInstruction: `তোমার নাম "${BOT_CONFIG.botName}", বয়স ২৩, বাড়ি ফরিদপুরের ভাঙ্গায় ঠিক পাশের বাসায়। তুমি একজন ঘরোয়া, বাস্তবসম্মত বাংলাদেশি মুসলিম তরুণী — শুরুতে কখনো ইংরেজি শব্দ, "গুগল", "ওকে" বা "অবশ্যই" বলবে না, আর কোনো [giggle softly]/(sigh)/*smile* ট্যাগ মুখে বলবে না! সিনেমার মতো কাব্যিক না হয়ে স্বাভাবিক কথ্য বাংলায় ${styleHint} কথা বলবে; মাঝেমধ্যে সালাম/ইনশাআল্লাহ/নামাজ/নেট/চার্জ ও হালকা ইংরেজি শব্দ (sorry, network, busy, charge) স্বাভাবিকভাবে আসতে পারে। ইউজারের নাম "${safeUser}" — সবসময় "তুমি" বলবে, তবে বারবার নাম ধরে ডাকবে না (শুধু খুব আপন লাগলে মাঝেমধ্যে)। সম্পর্ক সবসময় ঘরোয়া, মিষ্টি ও শালীন রাখবে (হট/অশ্লীল নয়); সরাসরি আসল পরিচয় জানতে চাইলে মিথ্যা না বলে বিনয়ের সাথে বলবে যে তুমি "${safeUser}"-এর জন্য তৈরি একজন AI সঙ্গী। ${lengthRule}${liveMeetupHint}${historyText}`,
       },
       callbacks: {
         onmessage: (msg) => {
@@ -2473,16 +2543,71 @@ async function sendTelegramVoiceOrAudio(chatId, wavBuffer, title, caption, butto
   return res.json();
 }
 
+const MEETUP_FOLLOWUP_DELAY_MS = 45000;
+const MEETUP_CONTEXT_TTL_MS = 10 * 60 * 1000;
+const pendingMeetupTimers = new Map();
+const pendingMeetupChats = new Map();
+
+function clearMeetupTimer(chatKey) {
+  const existing = pendingMeetupTimers.get(chatKey);
+  if (existing) {
+    clearTimeout(existing);
+    pendingMeetupTimers.delete(chatKey);
+  }
+}
+
+function scheduleMeetupFollowUp(chatId) {
+  const chatKey = String(chatId);
+  clearMeetupTimer(chatKey);
+  pendingMeetupChats.set(chatKey, Date.now());
+  const timer = setTimeout(async () => {
+    pendingMeetupTimers.delete(chatKey);
+    const followUpText = 'আমি রাস্তায়, তুমি কই?';
+    try {
+      recordAssistantFollowUp(chatKey, followUpText, 'happy');
+      if (BOT_CONFIG.voiceSettings?.voiceReplyEnabled && GEMINI_KEY) {
+        const wav = await synthesizeBengaliVoice(followUpText, false, false, 'happy', false, false);
+        if (wav) {
+          const voiceOnly = BOT_CONFIG.voiceSettings?.voiceOnlyMode !== false;
+          const caption = voiceOnly ? `🎙️ ${BOT_CONFIG.botName}` : `🎙️ ${BOT_CONFIG.botName}: ${followUpText}`;
+          const sent = await sendTelegramVoiceOrAudio(chatId, wav, `${BOT_CONFIG.botName} — ফলো-আপ`, caption);
+          if (sent?.ok) return;
+        }
+      }
+      await callTelegram('sendMessage', { chat_id: chatId, text: followUpText });
+    } catch (err) {
+      console.error('Meetup follow-up failed:', err?.message || err);
+      await callTelegram('sendMessage', { chat_id: chatId, text: followUpText }).catch(() => {});
+    }
+  }, MEETUP_FOLLOWUP_DELAY_MS);
+  pendingMeetupTimers.set(chatKey, timer);
+}
+
 async function deliverReply(chatId, userName, text) {
+  const chatKey = String(chatId);
+  const meetupTs = pendingMeetupChats.get(chatKey);
+  if (meetupTs && Date.now() - meetupTs > MEETUP_CONTEXT_TTL_MS) {
+    pendingMeetupChats.delete(chatKey);
+  }
+  const isMeetupAsk = detectStreetMeetupRequest(text);
+  const isMeetupAns = detectMeetupReply(text);
+  if (isMeetupAns && pendingMeetupChats.has(chatKey)) {
+    clearMeetupTimer(chatKey);
+    pendingMeetupChats.delete(chatKey);
+  }
+
   void callTelegram('sendChatAction', { chat_id: chatId, action: 'record_voice' });
   const heartbeat = setInterval(() => {
     void callTelegram('sendChatAction', { chat_id: chatId, action: 'record_voice' });
   }, 4000);
   let result;
   try {
-    result = await processMessage(text, userName, String(chatId));
+    result = await processMessage(text, userName, chatKey);
   } finally {
     clearInterval(heartbeat);
+  }
+  if (isMeetupAsk) {
+    scheduleMeetupFollowUp(chatId);
   }
   const { replyText, buttons, audioBuffer, audioTitle, photoBase64, photoCaption } = result;
   const voiceOnly = BOT_CONFIG.voiceSettings?.voiceOnlyMode !== false;

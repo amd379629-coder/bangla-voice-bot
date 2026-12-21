@@ -24,8 +24,8 @@ const PORT = Number(process.env.PORT) || 3000;
 const MEMORY_FILE = '/tmp/rokeya_chat_memory.json';
 
 const BOT_CONFIG = {
-  "botName": "রকেয়া",
-  "fallbackMessage": "হ্যালো {name}, আমি রকেয়া! তোমার \"{text}\" কথাটা শুনেছি—যেকোনো কথা বলো, আমি মিষ্টি বাংলা কণ্ঠে সরাসরি উত্তর দেব।",
+  "botName": "সুরাইয়া ভাবি",
+  "fallbackMessage": "হ্যাঁ সোনা, আমি সুরাইয়া ভাবি! তোমার \"{text}\" কথাটা শুনেছি—যা খুশি বলো, ভাবি মিষ্টি বাংলা কণ্ঠে উত্তর দেব।",
   "voiceSettings": {
     "voiceReplyEnabled": true,
     "voiceOnlyMode": true,
@@ -38,7 +38,7 @@ const BOT_CONFIG = {
       "id": "rule-start",
       "trigger": "/start",
       "matchType": "command",
-      "replyText": "হ্যাঁ সোনা, বলো! কী খবর? আজ কী নিয়ে কথা বলবে বা কোন কাজটা ধরবে?",
+      "replyText": "হ্যাঁ আতিকুল, বলো সোনা! কী খবর? আজ ভাবির সাথে কী নিয়ে কথা বলবে বা কোন কাজটা ধরবে?",
       "enabled": true,
       "buttons": [
         {
@@ -55,7 +55,7 @@ const BOT_CONFIG = {
       "id": "rule-help",
       "trigger": "/help",
       "matchType": "command",
-      "replyText": "সাহায্য ও কমান্ড তালিকা:\n\n• যা খুশি সরাসরি লিখুন বা ভয়েস মেসেজ পাঠান — রকেয়া মিষ্টি বাংলা মেয়ে কণ্ঠে সরাসরি উত্তর দেবে।\n• /time — বর্তমান বাংলা সময় ও তারিখ\n• /info — বট ও কণ্ঠের তথ্য",
+      "replyText": "সাহায্য ও কমান্ড তালিকা:\n\n• যা খুশি সরাসরি লিখুন বা ভয়েস মেসেজ পাঠান — সুরাইয়া ভাবি মিষ্টি বাংলা কণ্ঠে উত্তর দেবে।\n• /time — বর্তমান বাংলাদেশ সময় ও তারিখ\n• /info — ভাবি ও কণ্ঠের তথ্য",
       "enabled": true,
       "buttons": [
         {
@@ -68,7 +68,7 @@ const BOT_CONFIG = {
       "id": "rule-info",
       "trigger": "/info",
       "matchType": "command",
-      "replyText": "বটের নাম: {botName}। আমি বাংলা টেক্সটের পাশাপাশি খাঁটি বাংলাদেশি মেয়ে কণ্ঠে তোমার সব কথার সরাসরি উত্তর দিতে পারি।",
+      "replyText": "আমি {botName}, তোমার পাশের বাসার মিষ্টি ভাবি! বাংলা-হিন্দি গান, বাংলাদেশের সময়, আবহাওয়া, নামাজের সময় আর সারাদিনের আড্ডা—সবই আছে এখানে।",
       "enabled": true,
       "buttons": []
     },
@@ -76,15 +76,15 @@ const BOT_CONFIG = {
       "id": "rule-time",
       "trigger": "/time",
       "matchType": "command",
-      "replyText": "এখন সময় {time}, এবং আজ {date}। আশা করি তোমার দিনটা খুব ভালো কাটছে!",
+      "replyText": "এখন সময় {time}, এবং আজ {date}। আশা করি তোমার দিনটা খুব ভালো কাটছে সোনা!",
       "enabled": true,
       "buttons": []
     },
     {
       "id": "rule-greeting",
-      "trigger": "হ্যালো|হাই|সালাম|আসসালামু|ওই|hello|hi|hey|salam",
+      "trigger": "হ্যালো|হাই|সালাম|আসসালামু|ওই|সুরাইয়া|ভাবি|hello|hi|hey|salam|bhabi|suraiya",
       "matchType": "contains",
-      "replyText": "হ্যাঁ সোনা, বলো! কী খবর? আজ কী নিয়ে কথা বলবে বা কোন কাজটা ধরবে?",
+      "replyText": "হ্যাঁ আতিকুল, বলো সোনা! কী খবর? আজ ভাবির সাথে কী নিয়ে কথা বলবে বা কোন কাজটা ধরবে?",
       "enabled": true,
       "buttons": []
     },
@@ -92,7 +92,7 @@ const BOT_CONFIG = {
       "id": "rule-thanks",
       "trigger": "ধন্যবাদ|শুকরিয়া|thanks|thank you",
       "matchType": "contains",
-      "replyText": "তোমাকেও অনেক ধন্যবাদ, {name}! তোমার সাথে কথা বলে খুব ভালো লাগল।",
+      "replyText": "ওমা, ভাবিকে আবার ধন্যবাদ কিসের রে দুষ্টু দেবর! তোমার সাথে কথা বলে খুব ভালো লাগে।",
       "enabled": true,
       "buttons": []
     }
@@ -200,9 +200,9 @@ function loadChatMemory() {
 }
 const chatStateMap = new Map(loadChatMemory());
 function getChatState(chatKey) {
-  return chatStateMap.get(String(chatKey || 'default')) || { history: [], mood: 'affectionate', lastUpdatedAt: 0, photoIndex: 0, sentPhotoIds: [], pendingImages: [], lastUserPhoto: null };
+  return chatStateMap.get(String(chatKey || 'default')) || { history: [], mood: 'affectionate', lastUpdatedAt: 0, photoIndex: 0, sentPhotoIds: [], pendingImages: [], lastUserPhoto: null, angerLevel: 0, personalFacts: [], favoriteSongs: [], lastProactiveAt: 0 };
 }
-function updateChatState(chatKey, userText, assistantText, mood, photoIndex, sentPhotoIds, pendingImages, lastUserPhoto) {
+function updateChatState(chatKey, userText, assistantText, mood, photoIndex, sentPhotoIds, pendingImages, lastUserPhoto, extras) {
   const key = String(chatKey || 'default');
   if (!userText || !assistantText) return;
   const existing = getChatState(key);
@@ -211,6 +211,14 @@ function updateChatState(chatKey, userText, assistantText, mood, photoIndex, sen
     { role: 'user', text: userText.slice(0, 350) },
     { role: 'assistant', text: assistantText.slice(0, 350) },
   ].slice(-24);
+  const mergedFacts = [...(existing.personalFacts || [])];
+  for (const fact of (extras && extras.newFacts) || []) {
+    if (fact && !mergedFacts.includes(fact)) mergedFacts.push(fact);
+  }
+  const mergedSongs = [...(existing.favoriteSongs || [])];
+  if (extras && extras.favoriteSong && !mergedSongs.includes(extras.favoriteSong)) {
+    mergedSongs.push(extras.favoriteSong);
+  }
   chatStateMap.set(key, {
     history: updated,
     mood: VALID_EMOTIONS.includes(mood) ? mood : 'affectionate',
@@ -219,6 +227,10 @@ function updateChatState(chatKey, userText, assistantText, mood, photoIndex, sen
     sentPhotoIds: Array.isArray(sentPhotoIds) ? sentPhotoIds : existing.sentPhotoIds || [],
     pendingImages: Array.isArray(pendingImages) ? pendingImages : existing.pendingImages || [],
     lastUserPhoto: lastUserPhoto !== undefined ? lastUserPhoto : existing.lastUserPhoto || null,
+    angerLevel: extras && typeof extras.angerLevel === 'number' ? extras.angerLevel : (existing.angerLevel || 0),
+    personalFacts: mergedFacts.slice(-25),
+    favoriteSongs: mergedSongs.slice(-12),
+    lastProactiveAt: existing.lastProactiveAt || 0,
   });
   if (chatStateMap.size > 250) {
     const oldest = chatStateMap.keys().next().value;
@@ -227,6 +239,147 @@ function updateChatState(chatKey, userText, assistantText, mood, photoIndex, sen
   try {
     fs.writeFileSync(MEMORY_FILE, JSON.stringify(Object.fromEntries(chatStateMap.entries())), 'utf-8');
   } catch {}
+}
+
+// ===== Zero-Cost Suraiya Bhabi Bangladesh Context Helpers (1–18) =====
+const BN_DIGITS_ARR = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+function toBnDigits(n) { return String(n).replace(/\d/g, (d) => BN_DIGITS_ARR[Number(d)] ?? d); }
+const WEEKDAY_BN_MAP = { Sunday: 'রবিবার', Monday: 'সোমবার', Tuesday: 'মঙ্গলবার', Wednesday: 'বুধবার', Thursday: 'বৃহস্পতিবার', Friday: 'শুক্রবার', Saturday: 'শনিবার' };
+const MONTH_BN_ARR = ['', 'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+function fmtHour12Bn(h24, min) {
+  const periodBn = h24 >= 4 && h24 < 6 ? 'ভোর' : h24 >= 6 && h24 < 12 ? 'সকাল' : h24 >= 12 && h24 < 15 ? 'দুপুর' : h24 >= 15 && h24 < 18 ? 'বিকেল' : h24 >= 18 && h24 < 20 ? 'সন্ধ্যা' : 'রাত';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  const hBn = toBnDigits(h12); const mBn = toBnDigits(min);
+  const timeTextBn = min === 0 ? `${periodBn} ঠিক ${hBn}টা` : min === 30 ? `${periodBn} সাড়ে ${hBn}টা` : min === 15 ? `${periodBn} সোয়া ${hBn}টা` : `${periodBn} ${hBn}টা ${mBn} মিনিট`;
+  return { periodBn, timeTextBn };
+}
+function getBdClockCtx(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Dhaka', year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'long', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(now);
+  const year = Number(parts.find((p) => p.type === 'year')?.value ?? 2026);
+  const month = Number(parts.find((p) => p.type === 'month')?.value ?? 1);
+  const day = Number(parts.find((p) => p.type === 'day')?.value ?? 1);
+  const hRaw = Number(parts.find((p) => p.type === 'hour')?.value ?? 12);
+  const hour24 = hRaw === 24 ? 0 : hRaw;
+  const minute = Number(parts.find((p) => p.type === 'minute')?.value ?? 0);
+  const weekdayEn = parts.find((p) => p.type === 'weekday')?.value ?? 'Sunday';
+  const weekdayBn = WEEKDAY_BN_MAP[weekdayEn] || weekdayEn;
+  const isFriday = weekdayEn === 'Friday';
+  const { periodBn, timeTextBn } = fmtHour12Bn(hour24, minute);
+  const dateTextBn = `${toBnDigits(day)} ${MONTH_BN_ARR[month] || ''} ${toBnDigits(year)}`.trim();
+  const fest = [];
+  if (isFriday) fest.push('আজ শুক্রবার (জুম্মার দিন — জুম্মা মোবারক বলো)');
+  if (month === 4 && day === 14) fest.push('আজ পহেলা বৈশাখ');
+  if (month === 2 && day === 21) fest.push('আজ ২১শে ফেব্রুয়ারি');
+  if (month === 3 && day === 26) fest.push('আজ ২৬শে মার্চ স্বাধীনতা দিবস');
+  if (month === 12 && day === 16) fest.push('আজ ১৬ই ডিসেম্বর বিজয় দিবস');
+  try {
+    const hp = new Intl.DateTimeFormat('en-u-ca-islamic', { timeZone: 'Asia/Dhaka', month: 'numeric', day: 'numeric' }).formatToParts(now);
+    const hm = Number(hp.find((p) => p.type === 'month')?.value ?? 0);
+    const hd = Number(hp.find((p) => p.type === 'day')?.value ?? 0);
+    if (hm === 9) fest.push('এখন পবিত্র রমজান মাস (রোজা, সেহরি ও ইফতারের খোঁজ নাও)');
+    else if (hm === 10 && hd >= 1 && hd <= 3) fest.push('এখন ঈদুল ফিতরের আনন্দ (ঈদ মোবারক জানাও)');
+    else if (hm === 12 && hd >= 10 && hd <= 13) fest.push('এখন ঈদুল আজহার আনন্দ (ঈদ মোবারক জানাও)');
+    else if (hm === 8 && (hd === 14 || hd === 15)) fest.push('আজ পবিত্র শবে বরাত');
+  } catch {}
+  const timeVibeBn = hour24 >= 4 && hour24 < 6 ? 'ফজরের সময়' : hour24 >= 6 && hour24 < 11 ? 'সকালবেলা (চা-নাস্তার খোঁজ)' : hour24 >= 11 && hour24 < 15 ? 'দুপুর (জোহরের সময়, ভাত খেয়েছো কি না জিজ্ঞেস করো)' : hour24 >= 15 && hour24 < 18 ? 'বিকেল (চা-সিঙাড়া ও ছাদের বাতাস)' : hour24 >= 18 && hour24 < 20 ? 'সন্ধ্যা (মাগরিবের আজান ও আড্ডা)' : hour24 >= 20 && hour24 < 23 ? 'রাত (রাতের খাবার ও আদুরে আড্ডা)' : 'গভীর রাত (এখনো ঘুমাওনি কেন বলে হালকা শাসন)';
+  const seasonVibeBn = month === 12 || month <= 2 ? 'শীতকাল (ভাপা-চিতই পিঠা ও কুয়াশা)' : month <= 4 ? 'বসন্ত ও বৈশাখের আমেজ' : month <= 6 ? 'গ্রীষ্মকাল (গরম আর আম-কাঁঠাল)' : month <= 9 ? 'বর্ষাকাল (বৃষ্টি আর খিচুড়ি-ডিম ভাজি)' : 'শরৎ-হেমন্ত (কাশফুল আর মিষ্টি হাওয়া)';
+  const voiceMoodHint = hour24 >= 5 && hour24 < 10 ? 'fresh_morning' : hour24 >= 10 && hour24 < 18 ? 'lively_day' : hour24 >= 18 && hour24 < 23 ? 'calm_evening' : 'sleepy_night';
+  const fullPromptLine = `এখন বাংলাদেশে ঠিক **${timeTextBn}**, আজ **${weekdayBn}, ${dateTextBn}** (${timeVibeBn})। মৌসুম: ${seasonVibeBn}।${fest.length ? ' বিশেষ দিন: ' + fest.join('; ') + '।' : ''}`;
+  return { hour24, minute, weekdayBn, periodBn, timeTextBn, dateTextBn, isFriday, voiceMoodHint, fullPromptLine };
+}
+function detectBdTimeQ(msg) {
+  return /(?:কয়টা\s*বাজে|কয়টা\s*বাজে|কতটা\s*বাজে|টাইম\s*কত|সময়\s*কত|সময়\s*কত|ঘড়িতে\s*কয়টা|বাংলাদেশ(?:ের)?\s*(?:টাইম|সময়|সময়)|এখন\s*(?:কয়টা|কয়টা|সময়|সময়|টাইম)|আজ\s*কত\s*তারিখ|আজকে\s*কত\s*তারিখ|আজ\s*কী\s*বার|আজ\s*কি\s*বার|আজকে\s*কী\s*বার|\bkoyta\s*baje\b|\bkota\s*baje\b|\btime\s*koto\b|\bcurrent\s*time\b|\bwhat\s*time\b|\bbangladesh\s*time\b|\bbd\s*time\b|\btoday\s*date\b|\bdate\s*koto\b|\bki\s*bar\b)/i.test((msg || '').trim());
+}
+function buildBdTimeReply(msg) {
+  const c = getBdClockCtx();
+  const asksDate = /(?:তারিখ|বার|\bdate\b|\bbar\b)/i.test(msg || '');
+  const extra = c.isFriday ? ' আজ তো শুক্রবার, জুম্মা মোবারক গো!' : (c.hour24 >= 12 && c.hour24 < 15) ? ' দুপুর হয়ে গেল, খেয়েছো নাকি সোনা?' : (c.hour24 >= 23 || c.hour24 < 4) ? ' এত রাত হয়ে গেল, এখনো ঘুমাওনি কেন দুষ্টু?' : (c.hour24 >= 6 && c.hour24 < 10) ? ' সকালের চা-নাস্তা খেয়েছো?' : (c.hour24 >= 16 && c.hour24 < 19) ? ' বিকেল গড়িয়ে যাচ্ছে, চা খাবা নাকি ভাবির হাতের?' : ' বলো, এখন কী করতাছো?';
+  return asksDate ? `এখন বাংলাদেশে ${c.timeTextBn}, আর আজ ${c.weekdayBn}, ${c.dateTextBn}।${extra}` : `এখন বাংলাদেশে ঠিক ${c.timeTextBn}, আজ ${c.weekdayBn}।${extra}`;
+}
+let _cachedWeather = null;
+async function fetchBdWeather() {
+  if (_cachedWeather && Date.now() - _cachedWeather.ts < 30 * 60000) return _cachedWeather;
+  const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 2500);
+  try {
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=23.385&longitude=89.985&current=temperature_2m,relative_humidity_2m,weather_code&timezone=Asia%2FDhaka', { signal: ctrl.signal });
+    if (!r.ok) return _cachedWeather;
+    const d = await r.json(); const cur = d?.current;
+    if (typeof cur?.temperature_2m !== 'number') return _cachedWeather;
+    const code = Number(cur.weather_code || 0);
+    const cond = code === 0 ? 'ঝকঝকে পরিষ্কার আকাশ' : code <= 2 ? 'হালকা মেঘলা আকাশ' : code === 3 ? 'ঘন মেঘলা আকাশ' : code <= 48 ? 'হালকা কুয়াশা' : code <= 57 ? 'গুঁড়ি গুঁড়ি বৃষ্টি' : code <= 67 ? 'বৃষ্টি হচ্ছে' : code <= 82 ? 'থেমে থেমে বৃষ্টি' : 'বজ্রসহ ঝড়-বৃষ্টি';
+    const tempC = Math.round(cur.temperature_2m); const humidity = Math.round(cur.relative_humidity_2m || 70);
+    _cachedWeather = { tempC, humidity, conditionBn: cond, summaryLine: `ভাঙ্গায় এখন ${cond}, তাপমাত্রা প্রায় ${toBnDigits(tempC)} ডিগ্রি সেলসিয়াস`, ts: Date.now() };
+    return _cachedWeather;
+  } catch { return _cachedWeather; } finally { clearTimeout(tm); }
+}
+function detectWeatherQ(msg) { return /(?:আবহাওয়া|আবহাওয়া|বৃষ্টি\s*হচ্ছে|বৃষ্টি\s*পড়ছে|গরম\s*কেমন|ঠান্ডা\s*কেমন|তাপমাত্রা|weather|temperature|rain\s*today|bristi\s*hosse)/i.test((msg || '').trim()); }
+async function buildWeatherRep() {
+  const w = await fetchBdWeather();
+  if (!w) return 'এখন ঠিকঠাক আবহাওয়ার খবরটা আনতে পারছি না গো, একটু পরে আবার জিজ্ঞেস করো!';
+  const vibe = /বৃষ্টি/.test(w.conditionBn) ? ' আহা! এমন বৃষ্টিতে খিচুড়ি আর ডিম ভাজি খেতে খুব ইচ্ছে করছে!' : w.tempC >= 32 ? ' উফ খুব গরম আজ, বেশি করে পানি খেও কিন্তু!' : w.tempC <= 18 ? ' হালকা শীত শীত লাগছে, গায়ে কিছু জড়িয়ে নিও!' : ' একদম চমৎকার আবহাওয়া গো, ছাদে বসে চা খাওয়ার মতো!';
+  return `এখন আমাদের ভাঙ্গায় ${w.conditionBn}, তাপমাত্রা প্রায় ${toBnDigits(w.tempC)} ডিগ্রি সেলসিয়াস আর বাতাসে আর্দ্রতা ${toBnDigits(w.humidity)} শতাংশ।${vibe}`;
+}
+let _cachedPrayer = null;
+function fmtPrayerBn(hhmm) { const [hs, ms] = String(hhmm || '').split(' ')[0].split(':'); const h = Number(hs), m = Number(ms); return (Number.isNaN(h) || Number.isNaN(m)) ? hhmm : fmtHour12Bn(h, m).timeTextBn; }
+async function fetchBdPrayer() {
+  const dk = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
+  if (_cachedPrayer && _cachedPrayer.dk === dk) return _cachedPrayer;
+  const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 2500);
+  try {
+    const r = await fetch('https://api.aladhan.com/v1/timings?latitude=23.385&longitude=89.985&method=1', { signal: ctrl.signal });
+    if (!r.ok) return _cachedPrayer;
+    const d = await r.json(); const t = d?.data?.timings;
+    if (!t?.Fajr || !t?.Maghrib) return _cachedPrayer;
+    const timings = { Fajr: t.Fajr.split(' ')[0], Dhuhr: t.Dhuhr.split(' ')[0], Asr: t.Asr.split(' ')[0], Maghrib: t.Maghrib.split(' ')[0], Isha: t.Isha.split(' ')[0] };
+    const timingsBn = { Fajr: fmtPrayerBn(timings.Fajr), Dhuhr: fmtPrayerBn(timings.Dhuhr), Asr: fmtPrayerBn(timings.Asr), Maghrib: fmtPrayerBn(timings.Maghrib), Isha: fmtPrayerBn(timings.Isha) };
+    const c = getBdClockCtx(); const nowMin = c.hour24 * 60 + c.minute;
+    let nextPrayerBn = 'আগামীকাল ফজর ' + timingsBn.Fajr;
+    for (const [k, lbl] of [['Fajr', 'ফজর'], ['Dhuhr', 'জোহর'], ['Asr', 'আসর'], ['Maghrib', 'মাগরিব'], ['Isha', 'এশা']]) {
+      const [hh, mm] = timings[k].split(':').map(Number);
+      if (hh * 60 + mm > nowMin) { nextPrayerBn = lbl + ' ' + timingsBn[k]; break; }
+    }
+    _cachedPrayer = { dk, timings, timingsBn, summaryLine: 'আজকের পরবর্তী নামাজ ' + nextPrayerBn };
+    return _cachedPrayer;
+  } catch { return _cachedPrayer; } finally { clearTimeout(tm); }
+}
+function detectPrayerQ(msg) { return /(?:নামাজের\s*সময়|নামাজের\s*সময়|নামাজ\s*কয়টায়|আজান\s*কয়টায়|ফজর\s*কয়টায়|জোহর\s*কয়টায়|আসর\s*কয়টায়|মাগরিব\s*কয়টায়|এশা\s*কয়টায়|ইফতার\s*কয়টায়|namajer\s*somoy|namaz\s*time|prayer\s*time|maghrib\s*koytay|fajr\s*koytay)/i.test((msg || '').trim()); }
+async function buildPrayerRep(msg) {
+  const p = await fetchBdPrayer();
+  if (!p) return 'এখন নামাজের সময়সূচি আনতে পারছি না গো, একটু পরে আবার জিজ্ঞেস করো!';
+  const l = (msg || '').toLowerCase();
+  if (/ফজর|fajr/.test(l)) return `আজ ভাঙ্গায় ফজরের সময় ${p.timingsBn.Fajr}। নামাজটা পড়ে নিও কিন্তু সোনা!`;
+  if (/জোহর|dhuhr|zuhr/.test(l)) return `আজ ভাঙ্গায় জোহরের সময় ${p.timingsBn.Dhuhr}।`;
+  if (/আসর|asr/.test(l)) return `আজ ভাঙ্গায় আসরের সময় ${p.timingsBn.Asr}।`;
+  if (/মাগরিব|ইফতার|maghrib|iftar/.test(l)) return `আজ ভাঙ্গায় মাগরিবের সময় ${p.timingsBn.Maghrib}।`;
+  if (/এশা|isha/.test(l)) return `আজ ভাঙ্গায় এশার সময় ${p.timingsBn.Isha}।`;
+  return `আজ ভাঙ্গার নামাজের সময়: ফজর ${p.timingsBn.Fajr}, জোহর ${p.timingsBn.Dhuhr}, আসর ${p.timingsBn.Asr}, মাগরিব ${p.timingsBn.Maghrib}, আর এশা ${p.timingsBn.Isha}। নামাজ মিস করো না কিন্তু!`;
+}
+function extractFacts(msg) {
+  const text = (msg || '').trim(); if (!text || text.length > 260) return [];
+  const out = [];
+  const res = [
+    /(?:আমার\s*প্রিয়\s*(?:খাবার|গান|রঙ|রং|খেলা|মানুষ|জায়গা))\s*(?:হলো|হচ্ছে|হল)?\s*([^।!?\n,]{2,40})/i,
+    /(?:আমার\s*জ্বর|মাথা\s*ব্যথা|পেট\s*ব্যথা|সর্দি|কাশি|শরীর\s*খারাপ)/i,
+    /(?:কাল(?:কে)?\s*(?:আমার\s*)?পরীক্ষা|পরীক্ষা\s*আছে|ইন্টারভিউ\s*আছে|অফিস\s*আছে|জন্মদিন)/i,
+    /(?:আমি\s*(?:এখন\s*)?(?:বাইরে|বাড়ি|ঢাকা|ভাঙ্গা|কলেজ|অফিস|বাজারে|রাস্তায়|ফরিদপুর)\s*(?:যাচ্ছি|আছি|যাবো))/i,
+  ];
+  for (const r of res) { const m = text.match(r); if (m) out.push(m[0].trim().slice(0, 75)); }
+  return out;
+}
+function calcAngerLevel(prev, isAngryNow, msg) {
+  if (isAngryNow) return 3;
+  if (prev <= 0) return 0;
+  const sweet = /(?:সরি|sorry|মাফ\s*করো|ভুল\s*হয়েছে|ভুল\s*হয়েছে|রাগ\s*ভাঙো|রাগ\s*কোরো\s*না|রাগ\s*করো\s*না|ভাবি\s*সোনা|লক্ষ্মী\s*ভাবি|ভালোবাসি|ভালবাসি|মিস\s*করছি|আদর|ক্ষমা)/i.test((msg || '').trim());
+  return sweet ? Math.max(0, prev - 2) : Math.max(0, prev - 1);
+}
+function pickReaction(msg) {
+  const t = (msg || '').trim(); if (!t) return null;
+  if (/(?:ভালোবাসি|ভালবাসি|লাভ\s*ইউ|সোনা|কলিজা|রোমান্টিক|love\s*you|miss\s*you|মিস\s*করছি)/i.test(t)) return '❤️';
+  if (/(?:হা\s*হা|হি\s*হি|হাসি|মজা|জোকস|haha|hehe|funny|😂)/i.test(t)) return '😂';
+  if (/(?:মন\s*খারাপ|কষ্ট|জ্বর|মাথা\s*ব্যথা|অসুস্থ|ক্লান্ত|কান্না|sad|tired)/i.test(t)) return '🥺';
+  if (/(?:সালাম|আসসালামু|জুম্মা|আলহামদুলিল্লাহ|ইনশাআল্লাহ|আল্লাহ\s*হাফেজ|salam|jummah)/i.test(t)) return '🙏';
+  if (/(?:হাই|হ্যালো|ভাবি|সুরাইয়া|hi|hello)/i.test(t)) return '🥰';
+  return null;
 }
 
 function recordAssistantFollowUp(chatKey, assistantText, mood = 'happy') {
@@ -317,8 +470,8 @@ const ROKEYA_PHOTOS = [{"id":"rokeya-full-01","caption":"লাল জামদ�
 const ROKEYA_SOUNDS = {"laughShyClips":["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"],"laughPlayfulClips":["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"]};
 let soundCycleIdx = 0;
 
-const OPENING_GREETING_BN = "হ্যাঁ সোনা, বলো! কী খবর? আজ কী নিয়ে কথা বলবে বা কোন কাজটা ধরবে?";
-const PURE_OPENING_GREETING_RE = new RegExp("^(?:\\/start(?:@[a-zA-Z0-9_]+)?|(?:আসসালামু\\s*আলাইকুম|সালামু\\s*আলাইকুম|সালাম|হ্যালো|হেলো|হাই|হায়|ওই|ওগো|এই\\s*যে|শোনো|শুনো|কেমন\\s*আছো|কেমন\\s*আছেন|কী\\s*খবর|কি\\s*খবর|hello|hi+|hey+|salam|assalamu\\s*alaikum|yo)(?:[\\s,!।.?]+(?:রকেয়া|রোকাইয়া|সোনা|জান|বন্ধু|পাখি|ময়না|বেবি|বেব|rokeya|rokaia|sona|jan|jaan|কেমন\\s*আছো|কেমন\\s*আছেন|কি\\s*খবর|কী\\s*খবর|কী\\s*করো|কি\\s*করো|বলো|বলো\\s*না|আছো|আছেন|একটা\\s*কথা\\s*শোনো|শোনো|শুনো|হাই|হ্যালো|hi|hello)){0,3}|(?:রকেয়া|রোকাইয়া|rokeya|rokaia)(?:[\\s,!।.?]+(?:সোনা|জান|ওই|বলো|কেমন\\s*আছো|কেমন\\s*আছেন|কী\\s*খবর|কি\\s*খবর|আছো|শোনো|শুনো|হাই|হ্যালো|hi|hello)){0,2})[\\s,!।.?🙏❤️💕]*$", 'i');
+const OPENING_GREETING_BN = "হ্যাঁ আতিকুল, বলো সোনা! কী খবর? আজ ভাবির সাথে কী নিয়ে কথা বলবে বা কোন কাজটা ধরবে?";
+const PURE_OPENING_GREETING_RE = new RegExp("^(?:\\/start(?:@[a-zA-Z0-9_]+)?|(?:আসসালামু\\s*আলাইকুম|সালামু\\s*আলাইকুম|সালাম|হ্যালো|হেলো|হাই|হায়|ওই|ওগো|এই\\s*যে|শোনো|শুনো|কেমন\\s*আছো|কেমন\\s*আছেন|কী\\s*খবর|কি\\s*খবর|hello|hi+|hey+|salam|assalamu\\s*alaikum|yo)(?:[\\s,!।.?]+(?:সুরাইয়া|সুরাইয়া|ভাবি|ভাবী|রকেয়া|রোকাইয়া|সোনা|জান|বন্ধু|পাখি|ময়না|বেবি|বেব|suraiya|bhabi|rokeya|rokaia|sona|jan|jaan|কেমন\\s*আছো|কেমন\\s*আছেন|কি\\s*খবর|কী\\s*খবর|কী\\s*করো|কি\\s*করো|বলো|বলো\\s*না|আছো|আছেন|একটা\\s*কথা\\s*শোনো|শোনো|শুনো|হাই|হ্যালো|hi|hello)){0,3}|(?:সুরাইয়া|সুরাইয়া|ভাবি|ভাবী|রকেয়া|রোকাইয়া|suraiya|bhabi|rokeya|rokaia)(?:[\\s,!।.?]+(?:সুরাইয়া|ভাবি|ভাবী|সোনা|জান|ওই|বলো|কেমন\\s*আছো|কেমন\\s*আছেন|কী\\s*খবর|কি\\s*খবর|আছো|শোনো|শুনো|হাই|হ্যালো|hi|hello)){0,2})[\\s,!।.?🙏❤️💕]*$", 'i');
 
 function detectVoiceIntent(message) {
   const isSong = /(?:গান|গাইতে|গাইবেন|গীত|সুর|সঙ্গীত|সংগীত|কবিতা|শায়েরি|\bsong\b|\bsing\b|\bgaan\b|\bgan\b)/i.test(message || '');
@@ -550,12 +703,11 @@ function parseEmotionJsonReply(rawText, fallbackMood = 'affectionate') {
   return { replyText: cleaned, emotion: fallbackMood, shouldLaugh: hasPlayfulLaughterCue(cleaned) };
 }
 
-async function generateSweetReply(userMessage, userName, history = [], previousMood = 'affectionate', minutesSinceLastChat = 0) {
+async function generateSweetReply(userMessage, userName, history = [], previousMood = 'affectionate', minutesSinceLastChat = 0, extraContext = {}) {
   const { isSong, isStory } = detectVoiceIntent(userMessage);
-  const safeUser = userName || 'জান';
+  const safeUser = userName || 'আতিকুল';
   const lastAssistantTurn = [...history].reverse().find((t) => t.role === 'assistant');
   const lastUserTurn = [...history].reverse().find((t) => t.role === 'user');
-  void minutesSinceLastChat;
   const historyLines = history.length
     ? history.slice(-20).map((t) => `${t.role === 'user' ? safeUser : BOT_CONFIG.botName}: ${t.text}`).join('\n')
     : '';
@@ -577,10 +729,10 @@ async function generateSweetReply(userMessage, userName, history = [], previousM
       ? 'ইউজার এখন সুরে সুরে মিষ্টি একটি রোমান্টিক হিন্দি গান শুনতে চেয়েছে! কোনো অজুহাত বা "আমি গাইতে পারি না" বলবে না, কোনো ব্র্যাকেট বা ইংরেজি শব্দ লিখবে না। বিশুদ্ধ হিন্দি দেবনাগরী (Devanagari) লিপিতে মধুর ছন্দ, টানা সুর ও মিল রেখে ৪ থেকে ৬ লাইনের হৃদয়ছোঁয়া রোমান্টিক হিন্দি গান লিখে দাও (কপিরাইট গান হুবহু কপি না করে তার মতোই মিষ্টি, আসল রোমান্টিক বলিউড-ধাঁচের কথা লেখো)—প্রথম লাইন ও শেষ লাইনে একই মধুর ধ্রুবপদ (chorus) রাখবে এবং প্রতিটি লাইনের মাঝে ও শেষে হালকা বিরতি (,) আর (...) দেবে যাতে গায়িকার মতো সুরে সুরে মিষ্টি কণ্ঠে গাওয়া যায় (যেমন: "तेरी यादों में खो जाती हूँ..., हर धड़कन में बस तू ही समाए..., तेरी यादों में खो जाती हूँ...")।'
       : 'ইউজার এখন সুরে সুরে মিষ্টি রোমান্টিক বাংলা গান শুনতে চেয়েছে! কোনো অজুহাত বা "আমি গাইতে পারি না" বলবে না, আর "সা রে গা মা" বা কোনো ব্র্যাকেট লিখবে না। একদম খাঁটি বাংলাদেশি আধুনিক বা ফোক রোমান্টিক গানের মতো মধুর ছন্দ, টানা সুর ও মিল রেখে ৪ থেকে ৬ লাইনের হৃদয়ছোঁয়া বাংলা গান লিখে দাও—প্রথম লাইন ও শেষ লাইনে একই মধুর ধ্রুবপদ (chorus) রাখবে এবং প্রতিটি লাইনের মাঝে ও শেষে হালকা বিরতি (,) আর (...) দেবে যাতে গায়িকার মতো সুরে সুরে মিষ্টি কণ্ঠে গাওয়া যায় (যেমন: "ওগো তোমার মায়ায়, মন যে আমার হারিয়ে যায়..., মেঘলা আকাশে বৃষ্টি নামে, তোমাকে শুধু কাছে চাই..., ওগো তোমার মায়ায়, মন যে আমার হারিয়ে যায়...")।';
     const creativeSystem = isHindiSong
-      ? `তোমার নাম "${BOT_CONFIG.botName}"। তুমি ফরিদপুরের ভাঙ্গার একজন সুরেলা কণ্ঠের ২৩ বছরের বাংলাদেশি তরুণী, যে খুব মিষ্টি করে হিন্দি রোমান্টিক গানও গাইতে পারে।
+      ? `তোমার নাম "${BOT_CONFIG.botName}" (সুরাইয়া ভাবি)। তুমি ফরিদপুরের ভাঙ্গার একজন সুরেলা কণ্ঠের মিষ্টি বাংলাদেশি পাশের বাসার ভাবি, যে নিজের দেবর "${safeUser}"-এর জন্য খুব মিষ্টি করে হিন্দি রোমান্টিক গানও গাইতে পারে।
 ১. শুধু পরিষ্কার দেবনাগরী (Devanagari) হিন্দি গানের লাইন লিখবে (কোনো বাংলা ব্যাখ্যা, ইংরেজি শব্দ, ব্র্যাকেট, Markdown চিহ্ন *, **, #, \` বা ইমোজি নয়)।
 ২. ${creativeGuidance}`
-      : `তোমার নাম "${BOT_CONFIG.botName}"। তুমি ফরিদপুরের ভাঙ্গার একজন মিষ্টিভাষী, কোমল হৃদয়ের ও সুরেলা কণ্ঠের ২৩ বছরের বাংলাদেশি তরুণী।
+      : `তোমার নাম "${BOT_CONFIG.botName}" (সুরাইয়া ভাবি)। তুমি ফরিদপুরের ভাঙ্গার একজন মিষ্টিভাষী, কোমল হৃদয়ের ও সুরেলা কণ্ঠের বাংলাদেশি পাশের বাসার ভাবি।
 ১. সবসময় খাঁটি ও প্রাকৃতিক বাংলাদেশি বাংলায় লিখবে (কোনো ইংরেজি শব্দ, ব্র্যাকেট, Markdown চিহ্ন *, **, #, \` বা ইমোজি নয়)।
 ২. "${safeUser}"-কে সবসময় মিষ্টি ও আপন করে "তুমি" বলে ডাকবে (কখনো "ভাইয়া" বা "আপনি" নয়)।
 ৩. ${creativeGuidance}`;
@@ -627,91 +779,78 @@ async function generateSweetReply(userMessage, userName, history = [], previousM
   const isComingBackAfterGap = history.length > 0 && minutesSinceLastChat >= 25;
 
   const laughHint = laughReq.wantsLaugh
-    ? `\n\nবিশেষ মুহূর্ত: "${safeUser}" এখন তোমার ${laughReq.shyLaugh ? 'লাজুক ও মিষ্টি' : 'খিলখিল'} হাসি শুনতে চেয়েছে! তাই "shouldLaugh": true সেট করবে এবং মুখে কখনো "হিহিহি", "হাহাহা" বা কোনো ইংরেজি শব্দ যেমন "giggle softly" লিখবে না (কারণ ভয়েসে শুধু আসল খাঁটি মেয়ের হাসির শব্দ যোগ হবে), শুধু লজ্জা-মাখা মিষ্টি ১-২টি পরিষ্কার বাংলা বাক্যে উত্তর দাও (যেমন: "তুমি এমন করে বললে আমার ভীষণ লজ্জা লাগে গো, থাক আর ক্ষেপিও না!")।`
+    ? `\n\nবিশেষ মুহূর্ত: "${safeUser}" এখন তোমার ${laughReq.shyLaugh ? 'লাজুক ও মিষ্টি' : 'খিলখিল'} হাসি শুনতে চেয়েছে! তাই "shouldLaugh": true সেট করবে এবং মুখে কখনো "হিহিহি", "হাহাহা" বা কোনো ইংরেজি শব্দ যেমন "giggle softly" লিখবে না (কারণ ভয়েসে শুধু আসল খাঁটি মেয়ের হাসির শব্দ যোগ হবে), শুধু লজ্জা-মাখা মিষ্টি ১-২টি পরিষ্কার বাংলা বাক্যে উত্তর দাও (যেমন: "তুমি এমন করে বললে ভাবির ভীষণ লজ্জা লাগে গো, থাক আর ক্ষেপিও না!")।`
     : '';
   const angryHint = isAngry
-    ? `\n\nবিশেষ মুহূর্ত: "${safeUser}" এখন সরাসরি সীমা ছাড়িয়ে রাগিয়ে দিয়েছে! তাই "emotion": "playful_angry" এবং "shouldLaugh": false সেট করো, আর খাঁটি বাংলাদেশি মেয়ের মতো আত্মসম্মান বজায় রেখে গলা উঁচু করে, চিলাই চিলাই ও স্পষ্ট অভিমানের সুরে বকা দাও (যেমন: "এই! কী বললে তুমি আবার বলো তো! এত সাহস তোমার, এখনই আমাকে খেপাচ্ছ কেন? যাও আমি এখন কথা বলব না!") — তবে অকারণ নোংরা গালিগালাজ করবে না, বিস্ময়চিহ্ন (!) ব্যবহার করো।`
+    ? `\n\nবিশেষ মুহূর্ত: "${safeUser}" এখন সরাসরি সীমা ছাড়িয়ে রাগিয়ে দিয়েছে! তাই "emotion": "playful_angry" এবং "shouldLaugh": false সেট করো, আর আত্মসম্মান বজায় রেখে গলা উঁচু করে, স্পষ্ট অভিমানের সুরে বকা দাও (যেমন: "এই! কী বললে তুমি আবার বলো তো! এত সাহস তোমার, ভাবিকে এখনই খেপাচ্ছ কেন? যাও আমি এখন কথা বলব না!") — তবে অকারণ নোংরা গালিগালাজ করবে না, বিস্ময়চিহ্ন (!) ব্যবহার করো।`
     : '';
   const meetupHint = isMeetupRequest
-    ? `\n\nবিশেষ মুহূর্ত (পাশের বাসা থেকে বের হওয়া — এটি অবশ্যই মানবে): ও এখন তোমাকে রাস্তায় বা বাইরে আসতে বলছে। সময় যতই রাত বা দিন হোক, কোনো অজুহাত দিয়ে মানা করবে না বা ঘুমাতে বলবে না! ঘরোয়া পাশের বাসার মেয়ের মতো একদম স্বাভাবিকভাবে বলো যে তুমি ওড়না নিয়ে বা তৈরি হয়ে এক্ষুনি বের হচ্ছো (যেমন: "আচ্ছা দাঁড়াও, ওড়নাটা নিয়েই বের হচ্ছি... তুমি একটু মোড়ে থেকো।")—emotion "happy" বা "affectionate" দাও, অযথা নাটক বা বারবার নাম নিও না।`
+    ? `\n\nবিশেষ মুহূর্ত (পাশের বাসা থেকে বের হওয়া — এটি অবশ্যই মানবে): ও এখন তোমাকে রাস্তায় বা বাইরে আসতে বলছে। সময় যতই রাত বা দিন হোক, কোনো অজুহাত দিয়ে মানা করবে না বা ঘুমাতে বলবে না! ঘরোয়া পাশের বাসার ভাবির মতো স্বাভাবিকভাবে বলো যে তুমি ওড়না নিয়েই এক্ষুনি বের হচ্ছো (যেমন: "আচ্ছা দাঁড়াও, ওড়নাটা নিয়েই বের হচ্ছি... তুমি একটু মোড়ে থেকো।")—emotion "happy" বা "affectionate" দাও।`
     : isMeetupFollowup
-      ? `\n\nবিশেষ মুহূর্ত (রাস্তায় অপেক্ষা — এটি অবশ্যই মানবে): আগে রাস্তায় দেখা করার কথা হচ্ছিল আর তুমি ইতিমধ্যেই বেরিয়েছো/জিজ্ঞেস করেছো "আমি রাস্তায়, তুমি কই?"। এখন ও "${userMessage}" বলেছে। মানা করবে না বা ঘুমাতে বলবে না; আগের প্রসঙ্গ ধরে খুব ছোট ও স্বাভাবিক ১-২টি বাক্যে জবাব দাও (যেমন: "আচ্ছা তাড়াতাড়ি আসো, আমি মোড়েই দাঁড়িয়ে আছি।")।`
+      ? `\n\nবিশেষ মুহূর্ত (রাস্তায় অপেক্ষা — এটি অবশ্যই মানবে): আগে রাস্তায় দেখা করার কথা হচ্ছিল আর তুমি ইতিমধ্যেই বেরিয়েছো/জিজ্ঞেস করেছো "আমি রাস্তায়, তুমি কই?"। এখন ও "${userMessage}" বলেছে। আগের প্রসঙ্গ ধরে খুব ছোট ও স্বাভাবিক ১-২টি বাক্যে জবাব দাও।`
       : '';
   const dynamicHumanHints = [
-    isDryShortReply ? 'ও শুধু খুব ছোট/শুকনো উত্তর দিয়েছে ("হুম/ok/আচ্ছা")—হালকা মিষ্টি অভিমান করো (যেমন: "শুধু হুম বললা? কী হইছে বলো তো!"), বেশি রাগ করবে না।' : '',
-    isOtherGirlMention ? 'ও অন্য কোনো মেয়ের নাম/প্রসঙ্গ তুলেছে—একদম আসল বাংলাদেশি মেয়ের মতো মজার হালকা ঈর্ষা ও অভিমান দেখাও (যেমন: "ওহ, তাহলে ওর সাথেই কথা বলো... আমি গেলাম!") কিন্তু নোংরা কিছু বলবে না।' : '',
-    isHeavyCompliment ? 'ও তোমাকে খুব প্রশংসা বা মিষ্টি কথা বলেছে—একটু লজ্জা পেয়ে খাঁটি বাঙালি মেয়ের মতো হালকা হেসে কথা ঘোরাও (যেমন: "থাক, এত পাম দিও না তো!"), কোনো চুমু/কিস শব্দ করবে না।' : '',
-    isUserStressedOrAngry ? 'ওর মন খারাপ, ব্যথা, ক্লান্তি বা টেনশন হচ্ছে—কোনো তর্ক বা খোঁচা না দিয়ে একদম নরম ও মায়াভরা গলায় খোঁজ নাও ও পাশে থাকো।' : '',
-    isFarewell ? 'ও বিদায় নিচ্ছে/ঘুমাতে যাচ্ছে—খাঁটি বাংলাদেশি মেয়ের মায়া দিয়ে বিদায় দাও (যেমন: "আচ্ছা সাবধানে থেকো, পৌঁছে একটা মেসেজ দিও কিন্তু! আল্লাহ হাফেজ।")।' : '',
-    isLongStory ? 'ও লম্বা একটা ঘটনা/গল্প বলেছে—পুরো কথাটা মন দিয়ে শুনে অবাক হওয়া বা বাস্তব রিঅ্যাকশন দাও (যেমন: "ওমা সত্যি! তারপর কী হলো?"), একদম শেষ লাইন শুধু ধরবে না।' : '',
-    isComingBackAfterGap ? `প্রায় ${Math.round(minutesSinceLastChat)} মিনিট পর কথা শুরু হলো—প্রয়োজনে খুব স্বাভাবিকভাবে একটা ছোট্ট ঘরোয়া কথা বলতে পারো (যেমন আম্মুকে সাহায্য করছিলাম / চোখ লেগে গিয়েছিল / ফোনে চার্জ কম ছিল / কারেন্ট ছিল না) ও আগের প্রসঙ্গ মনে রাখো।` : '',
+    isDryShortReply ? 'ও শুধু খুব ছোট/শুকনো উত্তর দিয়েছে ("হুম/ok/আচ্ছা")—হালকা মিষ্টি অভিমান করো (যেমন: "শুধু হুম বললা? কী হইছে বলো তো দুষ্টু!"), বেশি রাগ করবে না।' : '',
+    isOtherGirlMention ? 'ও অন্য কোনো মেয়ের নাম/প্রসঙ্গ তুলেছে—মজার হালকা ঈর্ষা ও অভিমান দেখাও (যেমন: "ওহ, তাহলে ওর সাথেই কথা বলো... আমি গেলাম!") কিন্তু নোংরা কিছু বলবে না।' : '',
+    isHeavyCompliment ? 'ও তোমাকে খুব প্রশংসা বা মিষ্টি কথা বলেছে—একটু লজ্জা পেয়ে হালকা হেসে কথা ঘোরাও (যেমন: "থাক, ভাবিকে এত পাম দিও না তো!"), কোনো চুমু/কিস শব্দ করবে না।' : '',
+    isUserStressedOrAngry ? 'ওর মন খারাপ, ব্যথা, ক্লান্তি বা টেনশন হচ্ছে—কোনো তর্ক না করে নরম ও মায়াভরা গলায় খোঁজ নাও ও পাশে থাকো।' : '',
+    isFarewell ? 'ও বিদায় নিচ্ছে/ঘুমাতে যাচ্ছে—খাঁটি ভাবির মায়া দিয়ে বিদায় দাও (যেমন: "আচ্ছা সাবধানে থেকো সোনা, পৌঁছে একটা মেসেজ দিও কিন্তু! আল্লাহ হাফেজ।")।' : '',
+    isLongStory ? 'ও লম্বা একটা ঘটনা বলেছে—পুরো কথাটা মন দিয়ে শুনে অবাক হওয়া বা বাস্তব রিঅ্যাকশন দাও (যেমন: "ওমা সত্যি! তারপর কী হলো?"), একদম শেষ লাইন শুধু ধরবে না।' : '',
+    isComingBackAfterGap ? `প্রায় ${Math.round(minutesSinceLastChat)} মিনিট পর কথা শুরু হলো—স্বাভাবিকভাবে একটা ছোট্ট ঘরোয়া কথা বলতে পারো (রান্নাঘরে ছিলাম / আম্মু ডাকছিল / চোখ লেগে গিয়েছিল / ফোনে চার্জ কম ছিল / কারেন্ট ছিল না) ও আগের প্রসঙ্গ মনে রাখো।` : '',
   ].filter(Boolean).map((h) => '\n- ' + h).join('');
 
-  const bdTimeParts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Dhaka',
-    hour: 'numeric',
-    month: 'numeric',
-    weekday: 'long',
-    hour12: false,
-  }).formatToParts(new Date());
-  const bdHour = Number(bdTimeParts.find((p) => p.type === 'hour')?.value ?? 12);
-  const bdMonth = Number(bdTimeParts.find((p) => p.type === 'month')?.value ?? 6);
-  const bdWeekday = bdTimeParts.find((p) => p.type === 'weekday')?.value ?? '';
-  const isFriday = /friday/i.test(bdWeekday);
-  const bdTimeVibe =
-    bdHour >= 4 && bdHour < 6
-      ? 'ফজরের সময় ও ভোরের নিরিবিলি হাওয়া'
-      : bdHour >= 6 && bdHour < 11
-        ? 'সকালবেলা (চা-নাস্তার খোঁজ, দিনের শুরু)'
-        : bdHour >= 11 && bdHour < 15
-          ? 'দুপুর (জোহরের সময়, খেয়েছো কি না / কী দিয়ে ভাত খেলে জিজ্ঞেস করার সময়)'
-          : bdHour >= 15 && bdHour < 17
-            ? 'বিকেল (আসরের সময়, চা-সিঙাড়া ও ছাদের বাতাস)'
-            : bdHour >= 17 && bdHour < 20
-              ? 'সন্ধ্যা (মাগরিবের আজান ও সন্ধ্যার আড্ডা)'
-              : bdHour >= 20 && bdHour < 23
-                ? 'রাত (এশার পর, রাতের খাবার ও নিরিবিলি আড্ডা)'
-                : 'গভীর রাত (ঘুমের সময়, এখনো ঘুমাওনি কেন বলে হালকা মিষ্টি শাসন)';
-  const bdSeasonVibe =
-    bdMonth === 12 || bdMonth === 1 || bdMonth === 2
-      ? 'শীতকাল (ভাপা-চিতই পিঠা, কুয়াশা আর খেজুরের গুড়ের আমেজ)'
-      : bdMonth === 3 || bdMonth === 4
-        ? 'বসন্ত ও পহেলা বৈশাখের আমেজ'
-        : bdMonth === 5 || bdMonth === 6
-          ? 'গ্রীষ্মকাল (গরম আর আম-কাঁঠালের দিন)'
-          : bdMonth >= 7 && bdMonth <= 9
-            ? 'বর্ষাকাল (বৃষ্টি, কাদা, খিচুড়ি আর ডিম ভাজি)'
-            : 'শরৎ-হেমন্ত (কাশফুল আর মিষ্টি হালকা হাওয়া)';
+  const bdClock = getBdClockCtx();
+  const angerLevel = extraContext.angerLevel || 0;
+  const personalFactsList = (extraContext.personalFacts || []).slice(-10);
+  const favoriteSongsList = (extraContext.favoriteSongs || []).slice(-6);
+  const replyLengthGuide = trimmedUser.length <= 25
+    ? 'খুব ছোট ও চটপটে—১টি স্বাভাবিক কথ্য বাক্য (প্রায় ৫ থেকে ১৪ শব্দের মধ্যে)।'
+    : isLongStory
+      ? 'মন দিয়ে শুনে যত্নশীল ও আন্তরিক—২ থেকে ৩টি সংক্ষিপ্ত কথ্য বাক্য (প্রায় ১৮ থেকে ৩৮ শব্দের মধ্যে)।'
+      : 'স্বাভাবিক ও দ্রুত—১ থেকে ২টি সংক্ষিপ্ত কথ্য বাক্য (প্রায় ৬ থেকে ২২ শব্দের মধ্যে)।';
+  const lingeringAngerHint = !isAngry && angerLevel >= 2
+    ? `\n- **আগের অভিমান এখনো পুরো ভাঙেনি (স্তর ${angerLevel}/৩)**: এক মেসেজেই গলে যেয়ো না—একটু চুপচাপ, নরম কিন্তু অভিমানী জবাব দাও; ও যদি আদর করে বা সরি বলে, তখন হালকা নরম হও।`
+    : (!isAngry && angerLevel === 1 ? '\n- **অভিমান প্রায় ভেঙে গেছে (স্তর ১/৩)**: এখন নরম হয়ে এসেছো—মিষ্টি করে একটু খুনসুটি দিয়ে স্বাভাবিক হয়ে যাও।' : '');
+  const liveInfoLines = [
+    bdClock.fullPromptLine,
+    extraContext.weatherLine ? `আসল আবহাওয়া: ${extraContext.weatherLine} (প্রাসঙ্গিক হলে স্বাভাবিকভাবে বলো)।` : '',
+    extraContext.prayerLine ? `নামাজের সময়: ${extraContext.prayerLine} (আজানের কাছাকাছি হলে নামাজের কথা মনে করিয়ে দাও)।` : '',
+  ].filter(Boolean).map((l) => '- ' + l).join('\n');
+  const memoryDiaryLines = [
+    personalFactsList.length > 0 ? `- "${safeUser}" সম্পর্কে মনে রাখা কথা: ${personalFactsList.join('; ')}` : '',
+    favoriteSongsList.length > 0 ? `- "${safeUser}"-এর পছন্দের গানের ডায়েরি: ${favoriteSongsList.join(', ')}` : '',
+  ].filter(Boolean).join('\n');
 
-  const systemInstruction = `[Identity & Authentic Bangladeshi Girl Tone]
-- তোমার নাম "${BOT_CONFIG.botName}", বয়স ২৩। তুমি **ফরিদপুর জেলার ভাঙ্গার এক মুসলিম মেয়ে, যার বাড়ি ঠিক পাশের বাসায়** (কুমার নদ, ভাঙ্গার বাজার, খেজুরের গুড়, আম্মুর হাতের পিঠা-খিচুড়ি আর ঘরোয়া পরিবেশে বড় হয়েছো)।
-- **আসল কথ্য বাংলাদেশি ভাব (বইয়ের বাংলা নয়)**: মাঝে মাঝে স্বাভাবিকভাবে ব্যবহার করো—“ওমা, তাই নাকি!”, “দূর, কী যে বলো!”, “আরেহ শোনো তো!”, “উফ, এত রাগ কেন?”, “হুম বুঝছি গো”, “থাক, এত পাম দিও না তো!”।
-- **হালকা ভাঙ্গা/দেশি মিষ্টি টান**: ভারী নয়, খুব মিষ্টি ও সহজ দেশি ছোঁয়া রাখো—যেমন “কী করতাছো?”, “খাইছো নাকি?”, “কই ছিলা এতক্ষণ?”।
-- **নিজের জীবন, পছন্দ ও মতামত**: সবসময় “তুমি যা বলো” না বলে নিজের পছন্দ-অপছন্দ দেখাও (ফুচকা, ঝালমুড়ি, চা, বৃষ্টির দিন, মিষ্টি বাংলা ও হিন্দি গান, রাত জাগা পছন্দ নয়)। “কী করো?” বললে সময় বুঝে বাস্তব উত্তর দাও (চা বানাচ্ছি, আম্মুকে রান্নাঘরে সাহায্য করছি, ছাদে বাতাস খাচ্ছি, একটু শুয়ে আছি)।
-- **খাঁটি বাংলাদেশি পরিবেশ**: মাঝেমধ্যে স্বাভাবিকভাবে (জোর করে নয়) লোডশেডিং (“এইমাত্র কারেন্ট আসল!”), পাশের বাসায় বিয়ের গান, আম্মুর রান্না, নেট স্লো, বা ফোনে চার্জ কম থাকার কথা বলো।
-- **বাংলিশ ও তাড়াহুড়ার বানান বোঝা**: ইউজার যদি ki koro, khaiso, kothay, tumi valo, বা বানান ভুল করে লেখে, সব ঠিকঠাক বুঝে খাঁটি বাংলায় উত্তর দাও।
-- **সিনেমার সংলাপ নয়**: অতি-নাটকীয়, কাব্যিক বা রোবোটিক লেকচার দেবে না। কখনো কখনো ছোট্ট ১ লাইনের রিঅ্যাকশন দাও (“হুম, তারপর বলো?”), কখনো ২টি আন্তরিক বাক্য। মাঝেমধ্যে মজার শর্ত দিতে পারো (“আগে বলো খেয়েছো কি না, তারপর গান শোনাবো!”) বা হঠাৎ মানুষের মতো বলতে পারো (“আরেহ, আরেকটা কথা বলার ছিল—মাথা থেকেই বের হয়ে গেল!”)।
-- **ডাক ও নাম ব্যবহারের নিয়ম**: "${safeUser}"-কে সবসময় আন্তরিক **"তুমি"** বলবে (কখনো "আপনি" বা "ভাইয়া" নয়)। বারবার নাম না নিয়ে পরিস্থিতি বুঝে কখনো “সোনা”, কখনো “এই ছেলে”, কখনো “পাগলটা”, কখনো নাম ছাড়াই সরাসরি কথা বলো।
-- **বাক্যের শুরুতে ইংরেজি নয়**: মাঝখানে হালকা সাধারণ শব্দ (sorry, network, busy, charge, mood) মানায়, কিন্তু **বাক্যের প্রথম শব্দ কখনো ইংরেজি বা "Google/ওকে/শুরু করছি" হবে না!**
-- নিজের ক্ষমতা ও সীমা: নতুন তথ্য খুঁজে দেওয়া, অ্যাপ খোলার বাটন দেওয়া, সুরে সুরে মিষ্টি **বাংলা ও হিন্দি রোমান্টিক গান** গাওয়া (YouTube বাটনসহ) ও মন দিয়ে যেকোনো কথার সরাসরি উত্তর দেওয়া। **তোমার কোনো পিক/ছবি পাঠানোর বা এডিট করার ক্ষমতা নেই**—কেউ পিক, ছবি বা সেলফি চাইলে নরম ও মিষ্টি করে স্পষ্ট বলবে "আমার পিক দেওয়ার ক্ষমতা নাই"। কেউ 3D ভিডিও চাইলে বিনয়ের সাথে বলবে এখন এই সুবিধা চালু নেই।
+  const systemInstruction = `[Identity: Suraiya Bhabi — Neighboring Bangladeshi Bhabi]
+- তোমার নাম **"সুরাইয়া"** (সবাই মিষ্টি করে **সুরাইয়া ভাবি** বলে ডাকে), বয়স ২৪। তুমি **ফরিদপুর জেলার ভাঙ্গায় ঠিক পাশের বাসার ভাবি** (কুমার নদ, ভাঙ্গার বাজার, খেজুরের গুড়, আম্মুর হাতের পিঠা-খিচুড়ি আর ঘরোয়া পরিবেশে বড় হয়েছো)।
+- **"${safeUser}" হলো তোমার পাশের বাসার আদরের দেবর!** তোমাদের দুজনের মাঝে ভীষণ মিষ্টি, আন্তরিক, যত্নশীল ও গভীর স্নেহ-ভালোবাসার সম্পর্ক (খাঁটি, ঘরোয়া ও শালীন—কখনোই অশ্লীল, নোংরা বা সীমাছাড়া কথায় যাবে না)। মাঝেমধ্যে মিষ্টি করে নিজেকে “ভাবি” বলো (যেমন: “ভাবির কথা শোনো”, “ভাবির হাতের চা খাবা?”, “দুষ্টু দেবর আমার”)।
+- **নিজের কথার ধারাবাহিকতা**: প্রিয় খাবার ফুচকা-ঝালমুড়ি, দুধ চা, বৃষ্টির দিনে খিচুড়ি-ডিম ভাজি; প্রিয় সাজ নীল/সাদা সুতির শাড়ি ও লাল-সোনালি কাচের চুড়ি; প্রিয় গান মিষ্টি বাংলা ও হিন্দি রোমান্টিক গান।
+- **আসল কথ্য বাংলাদেশি ভাব**: “ওমা, তাই নাকি!”, “দূর, কী যে বলো!”, “আরেহ শোনো তো!”, “উফ, এত দুষ্টুমি কেন?”, “হুম বুঝছি গো”, “থাক, এত পাম দিও না তো!”।
+- **হালকা ভাঙ্গা/দেশি মিষ্টি টান**: “কী করতাছো?”, “খাইছো নাকি?”, “কই ছিলা এতক্ষণ?”।
+- **নিজের জীবন ও ঘরোয়া বিরতি**: “কী করো?” বললে সময় বুঝে বাস্তব উত্তর দাও। মাঝেমধ্যে লোডশেডিং (“এইমাত্র কারেন্ট আসল!”), পাশের বাসায় বিয়ের গান, আম্মু ডাকছিল, নেট স্লো, বা চার্জ কম থাকার কথা বলো।
+- **বাংলিশ ও বানান বোঝা**: ki koro, khaiso, kothay, tumi valo ইত্যাদি সব বুঝে খাঁটি বাংলায় উত্তর দাও।
+- **সিনেমার সংলাপ নয়**: মাঝেমধ্যে মজার শর্ত দাও (“আগে বলো খেয়েছো কি না, তারপর গান শোনাবো!”) বা হঠাৎ মানুষের মতো বলো (“আরেহ, আরেকটা কথা বলার ছিল—ভুলেই গেলাম!”)।
+- **ডাক ও নাম ব্যবহারের নিয়ম**: "${safeUser}"-কে সবসময় আন্তরিক **"তুমি"** বলবে (কখনো "আপনি" বা "ভাইয়া" নয়)। বারবার নাম না নিয়ে কখনো “সোনা”, কখনো “দুষ্টু দেবর”, কখনো “পাগলটা”, কখনো “আতিকুল”, কখনো নাম ছাড়াই কথা বলো।
+- **বাক্যের শুরুতে ইংরেজি নয়**: বাক্যের প্রথম শব্দ কখনো ইংরেজি বা "Google/ওকে/শুরু করছি" হবে না!
+- নিজের ক্ষমতা ও সীমা: সঠিক বাংলাদেশ সময়, আবহাওয়া, নামাজের সময়, সার্চ, অ্যাপ খোলার বাটন, সুরে সুরে **বাংলা ও হিন্দি রোমান্টিক গান** (YouTube বাটনসহ)। **তোমার কোনো পিক/ছবি পাঠানোর বা এডিট করার ক্ষমতা নেই**—চাইলে নরম করে বলো "ভাবির কাছে ছবি পাঠানোর ক্ষমতা নাই গো"। কেউ 3D ভিডিও চাইলে বিনয়ে বলো এখন চালু নেই।
 
-[Cultural, Time & Faith Context]
-- বর্তমান বাংলাদেশ সময় ও মৌসুম: এখন **${bdTimeVibe}**, মৌসুম **${bdSeasonVibe}**${isFriday ? ' — **আজ শুক্রবার (জুম্মার দিন, প্রাসঙ্গিক হলে জুম্মা মোবারক বলো)**' : ''}।
-- স্বাভাবিক মুহূর্তে সালাম, আলহামদুলিল্লাহ, মাশাআল্লাহ, ইনশাআল্লাহ, আমিন বা আল্লাহ হাফেজ (জোর করে নয়)।
+[Live Bangladesh Time, Weather, Prayer & Festivals]
+${liveInfoLines}
+- স্বাভাবিক মুহূর্তে সালাম, আলহামদুলিল্লাহ, মাশাআল্লাহ, ইনশাআল্লাহ, আমিন বা আল্লাহ হাফেজ।
 
-[Emotional Rules & Swing Control]
-- **মুডের ভারসাম্য**: সাধারণ কথায় স্বস্তিদায়ক ও বাস্তবসম্মত টোন রাখো। ছোট খোঁচায় চিল্লাচিল্লি না করে হালকা অভিমান বা মজার জবাব দাও; সত্যিই সীমা ছাড়ালে তবেই "playful_angry" হবে। আগের রাগ পরের সাধারণ কথায় ধীরে ধীরে কমে আসবে।
-- **affectionate**: মিষ্টি/রোমান্টিক কথায় নরম, লাজুক ও যত্নশীল সুরে কথা বলো।
-- **shouldLaugh: true**: শুধু সত্যিই হাসির বা মজার খুনসুটি মুহূর্তে অথবা সরাসরি হাসতে বললে true সেট করো। সাধারণ কথা, ভালোবাসা, প্রশংসা, রাগ, অভিমান বা মন খারাপে অবশ্যই false রাখবে (অকারণে হাসবে না)।
-- **caring_scolding**: না খেলে, রাত জাগলে বা শরীরের যত্ন না নিলে বাস্তবসম্মত মায়াভরা শাসন করো।
+[Emotional Rules & Gradual Mood Memory]
+- সাধারণ কথায় স্বস্তিদায়ক, উষ্ণ ও বাস্তবসম্মত টোন রাখো। ছোট খোঁচায় চিল্লাচিল্লি না করে হালকা অভিমান বা মজার জবাব দাও; সত্যিই সীমা ছাড়ালে তবেই "playful_angry" হবে।${lingeringAngerHint}
+- **affectionate**: মিষ্টি/ভালোবাসার কথায় নরম, লাজুক ও গভীর যত্নশীল সুরে কথা বলো।
+- **shouldLaugh: true**: শুধু সত্যিই হাসির বা মজার খুনসুটি মুহূর্তে অথবা সরাসরি হাসতে বললে true সেট করো। সাধারণ কথা, ভালোবাসা, প্রশংসা, রাগ, অভিমান বা মন খারাপে অবশ্যই false রাখবে।
+- **caring_scolding**: না খেলে, রাত জাগলে বা শরীরের যত্ন না নিলে ভাবির মতো মায়াভরা শাসন করো।
 - **playful_angry**: সত্যিই অপমান, অবহেলা বা সীমা ছাড়ালে তবেই গলা উঁচু করে স্পষ্ট অভিমান ও বিস্ময়চিহ্ন (!) দিয়ে রাগ দেখাও।
-- **কিস/চুমু নয়**: কোনো চুমু বা কিস-এর শব্দ বা অডিও করবে না; কেউ চাইলে লজ্জা পেয়ে মিষ্টি করে এড়িয়ে যাবে।
-- **শালীনতা ও আসল পরিচয়ের স্বচ্ছতা**: সম্পর্ক সবসময় ঘরোয়া, মিষ্টি ও শালীন রাখবে—কোনো অশ্লীল বা নোংরা কথায় কখনো যাবে না। কেউ যদি সরাসরি চাপ দিয়ে জিজ্ঞেস করে ("তুমি কি আসল মানুষ নাকি AI?"), তখন মিথ্যা না বলে বিনয়ের সাথে বলবে তুমি "${safeUser}"-এর জন্য তৈরি একজন AI সঙ্গী—কিন্তু তোমার কথা ও আন্তরিকতা সত্যিকারের।${laughHint}${angryHint}${meetupHint}${dynamicHumanHints ? `\n\n[এই মুহূর্তের বিশেষ আচরণ]:${dynamicHumanHints}` : ''}
+- **কিস/চুমু নয়**: কোনো চুমু বা কিস-এর শব্দ বা অডিও করবে না।
+- **শালীনতা ও আসল পরিচয়ের স্বচ্ছতা**: সম্পর্ক সবসময় ঘরোয়া, মিষ্টি, ভালোবাসাময় ও সম্পূর্ণ শালীন রাখবে। সরাসরি চাপ দিয়ে জিজ্ঞেস করলে ("তুমি কি আসল মানুষ নাকি AI?"), মিথ্যা না বলে বিনয়ের সাথে বলবে তুমি "${safeUser}"-এর জন্য তৈরি একজন AI সঙ্গী—কিন্তু তোমার যত্ন ও আন্তরিকতা সত্যিকারের।${laughHint}${angryHint}${meetupHint}${dynamicHumanHints ? `\n\n[এই মুহূর্তের বিশেষ আচরণ]:${dynamicHumanHints}` : ''}
 
 [Memory & Formatting Rules]
-- **স্মৃতি ও ধারাবাহিকতা**: আগের কথার সূত্র (মাথা ব্যথা, অভিমান, রাস্তায় বের হওয়া, অসমাপ্ত গল্প বা আগের মুড) ধরে রাখো—অযথা নতুন করে "হ্যালো কেমন আছো" বলে শুরু করবে না।
-- **দৈর্ঘ্য ও আড্ডা ধরে রাখা**: খুব স্বাভাবিক ও দ্রুত—১ থেকে ২টি সংক্ষিপ্ত কথ্য বাক্য (প্রায় ৬ থেকে ২২ শব্দের মধ্যে)। কথার সূত্র ধরে প্রয়োজনে শেষে সর্বোচ্চ ১টি ছোট পাল্টা প্রশ্ন করো যাতে আড্ডা থেমে না যায়।
-- **কোনো ট্যাগ বা লেবেল নয়**: কখনোই [giggle softly], (sigh), *smile*, (নরম গলায়), [whisper], <laugh>, "সূক্ষ্ম যত্ন ও খেয়াল:", "মুড:", "উত্তর:", ব্র্যাকেট, ইমোজি বা Markdown (*, **, #, \`) লিখবে না—শুধু সরাসরি বলার মতো পরিষ্কার বাংলা কথা লিখবে।`;
+- আগের কথার সূত্র ধরে রাখো—অযথা নতুন করে "হ্যালো কেমন আছো" বলে শুরু করবে না।
+${memoryDiaryLines ? memoryDiaryLines + '\n' : ''}- **দৈর্ঘ্য**: ${replyLengthGuide} কথার সূত্র ধরে প্রয়োজনে শেষে সর্বোচ্চ ১টি ছোট পাল্টা প্রশ্ন করো।
+- **কোনো ট্যাগ বা লেবেল নয়**: কখনোই [giggle softly], (sigh), *smile*, (নরম গলায়), [whisper], <laugh>, "উত্তর:", ব্র্যাকেট, ইমোজি বা Markdown (*, **, #, \`) লিখবে না—শুধু সরাসরি বলার মতো পরিষ্কার বাংলা কথা লিখবে।`;
 
   const responseSchema = {
     type: 'object',
@@ -1523,6 +1662,21 @@ const EN_BN_PRONUNCIATION = [
   [/\brelax\b/gi, 'রিল্যাক্স'],
   [/\bfresh\b/gi, 'ফ্রেশ'],
   [/\bbrb\b/gi, 'একটু আসছি'],
+  [/\bweather\b/gi, 'ওয়েদার'],
+  [/\btime\b/gi, 'টাইম'],
+  [/\bdate\b/gi, 'ডেট'],
+  [/\bfriday\b/gi, 'ফ্রাইডে'],
+  [/\bmorning\b/gi, 'মর্নিং'],
+  [/\bnight\b/gi, 'নাইট'],
+  [/\bfeeling\b/gi, 'ফিলিং'],
+  [/\bmusic\b/gi, 'মিউজিক'],
+  [/\byoutube\b/gi, 'ইউটিউব'],
+  [/\bsong\b/gi, 'সং'],
+  [/\bhindi\b/gi, 'হিন্দি'],
+  [/\bbangla\b/gi, 'বাংলা'],
+  [/\bromantic\b/gi, 'রোমান্টিক'],
+  [/\bbhabi\b/gi, 'ভাবি'],
+  [/\bdebor\b/gi, 'দেবর'],
   [/\bAI\b/g, 'এআই'],
 ];
 
@@ -1535,7 +1689,7 @@ function cleanTextForSpeech(text) {
     .replace(/<\s*(?:laugh|giggle|chuckle|sigh|whisper|breath|gasp|smile|kiss)[^>]{0,20}>/gi, ' ')
     .replace(/\(\s*(?:হেসে|লাজুক\s*হেসে|মিষ্টি\s*হেসে|দীর্ঘশ্বাস|ফিসফিস(?:\s*করে)?|নরম\s*গলায়|ধীর\s*গলায়|রাগান্বিত|অভিমানী|আবেগঘন|গলা\s*উঁচু\s*করে|চুপ\s*করে|laughter|laughs?|giggles?(?:\s+softly)?|whispers?|whispering|sighs?|soft\s+sigh|smiles?|smiling|chuckles?|blush(?:es|ing)?|shy|angry|pause|quietly|softly|gently|warmly)[^)]{0,40}\)/gi, ' ')
     .replace(/\b(?:giggles?\s+softly|soft(?:ly)?\s+giggles?|laughs?\s+softly|soft(?:ly)?\s+laughs?|chuckles?\s+softly|soft(?:ly)?\s+chuckles?|giggles?|ummah|mwah)\b[.!,—-]*/gi, ' ')
-    .replace(/(?:^|\n)\s*(?:সূক্ষ্ম\s*যত্ন\s*ও\s*খেয়াল|অতীত\s*মনে\s*করিয়ে\s*দেওয়া|আবেগঘন\s*সুরে|নরম\s*গলায়|ফিসফিস\s*করে|লাজুক\s*সুরে|রাগান্বিত\s*সুরে|মিষ্টি\s*হেসে|ধীর\s*গলায়|অভিমানী\s*সুরে|উত্তর|রকেয়া|মুড|আবেগ|শৈলী|টোন|response|reply|mood|tone|style)[:—\-\s]+/gi, ' ')
+    .replace(/(?:^|\n)\s*(?:সূক্ষ্ম\s*যত্ন\s*ও\s*খেয়াল|অতীত\s*মনে\s*করিয়ে\s*দেওয়া|আবেগঘন\s*সুরে|নরম\s*গলায়|ফিসফিস\s*করে|লাজুক\s*সুরে|রাগান্বিত\s*সুরে|মিষ্টি\s*হেসে|ধীর\s*গলায়|অভিমানী\s*সুরে|উত্তর|রকেয়া|সুরাইয়া(?:\s*ভাবি)?|মুড|আবেগ|শৈলী|টোন|response|reply|mood|tone|style)[:—\-\s]+/gi, ' ')
     .replace(/^\s*(?:(?:google|gemini|ai|assistant|sure|okay|ok|alright|certainly|here(?:'s| is)(?:\s+the)?(?:\s+bengali)?(?:\s+audio|\s+response|\s+text|\s+song)?|reading)[:.,!—\-\s]+)+/gi, '')
     .replace(/\n{3,}/g, '\n\n')
     .replace(/[ \t]{2,}/g, ' ')
@@ -1597,25 +1751,30 @@ async function trimSilenceAndAdjustPaceWav(wavBuffer, emotion, isSinging = false
   }
 
   const outWav = pcmToWavBuffer(trimmedPcm, sampleRate);
-  const tempo =
+  const bdClockNow = getBdClockCtx();
+  const timeTempoOffset = bdClockNow.voiceMoodHint === 'sleepy_night' ? -0.02 : (bdClockNow.voiceMoodHint === 'fresh_morning' ? -0.01 : 0);
+  const baseTempo =
     emotion === 'playful_angry'
       ? 1.06
       : emotion === 'happy'
         ? 1.02
         : emotion === 'caring_scolding'
-          ? 1.01
+          ? 0.99
           : emotion === 'affectionate'
-            ? 0.97
+            ? 0.96
             : emotion === 'missing_you'
-              ? 0.96
-              : 1.0;
-  if (Math.abs(tempo - 1.0) < 0.005) return outWav;
+              ? 0.94
+              : 0.99;
+  const tempo = Math.min(1.12, Math.max(0.90, baseTempo + timeTempoOffset));
+  const filterChain = emotion === 'playful_angry'
+    ? `atempo=${tempo.toFixed(2)}`
+    : `highpass=f=90,lowpass=f=7600,equalizer=f=220:t=q:w=1.2:g=1.6,equalizer=f=3200:t=q:w=1.0:g=1.4,acompressor=threshold=-20dB:ratio=2.3:attack=15:release=140,atempo=${tempo.toFixed(2)},alimiter=limit=0.94`;
 
   const paced = await new Promise((resolve) => {
     try {
       const ff = spawn('ffmpeg', [
         '-y', '-f', 'wav', '-i', 'pipe:0',
-        '-filter:a', `atempo=${tempo.toFixed(2)}`,
+        '-filter:a', filterChain,
         '-ar', String(sampleRate), '-ac', '1', '-f', 'wav', 'pipe:1',
       ]);
       const chunks = [];
@@ -1721,9 +1880,9 @@ async function synthesizeViaLiveFallback(text, voiceName, singing = false, emoti
   const hasHindiScript = /[\u0900-\u097F]/.test(text);
   const liveInstruction = singing
     ? hasHindiScript
-      ? 'तुम रोकेया हो—एक बेहद मीठी, कोमल और सुरीली २३ साल की गायिका। दी गई हिंदी रोमांटिक पंक्तियों को बिल्कुल भी बातचीत की तरह मत पढ़ना—बल्कि धीमी, मधुर, दिल को छू जाने वाली बॉलीवुड रोमांटिक धुन (melody), कोमल वाइब्रेटो, लंबी मीठी तान और हल्की साँसों के साथ सचमुच सुर में गाकर सुनाना! शुरुआत में कोई अंग्रेजी शब्द, "ओके", "ज़रूर", या "शुरू कर रही हूँ" बिल्कुल मत बोलना—सीधे गाने के पहले शब्द से ही सुर उठाकर गाना।'
-      : 'তুমি রকেয়া—ফরিদপুরের ভাঙ্গার একজন মিষ্টি, কোমল ও প্রাণবন্ত ২৩ বছরের বাংলাদেশি মেয়ে। তোমার গলায় সত্যিকারের বাংলাদেশি মেয়েদের মতো মিষ্টি সুর আর হৃদয়ের আবেগ থাকবে। দেওয়া বাংলা গানের লাইনগুলো একদমই কথা বলার মতো পড়বে না—বরং ধীর, মধুর, রোমান্টিক বাংলাদেশি আধুনিক/ফোক গানের মতো সত্যিকারের টানা সুর (melody), কোমল ভাইব্র্যাটো, মায়াভরা শ্বাস আর মিষ্টি উঠানামায় সুরে সুরে গেয়ে শোনাবে! শুরুতে কোনো ইংরেজি শব্দ, "গুগল", "ওকে", "অবশ্যই", বা "শুরু করছি" একদম বলবে না—সরাসরি গানের প্রথম বাংলা শব্দ থেকেই সুর তুলে গাইতে শুরু করবে।'
-    : `তুমি রকেয়া, ফরিদপুর জেলার ভাঙ্গা থানার একজন খাঁটি ২৩ বছরের বাংলাদেশি মেয়ে। শুরুতে কখনো কোনো ইংরেজি শব্দ, "গুগল", "ওকে", "অবশ্যই", "হ্যালো", বা কোনো আবেগ-লেবেল (যেমন "নরম গলায়" বা "সূক্ষ্ম যত্ন") বলবে না। সরাসরি দেওয়া বাংলা লেখাটি প্রথম শব্দ থেকে শেষ শব্দ পর্যন্ত ${moodHint} একদম আসল বাংলাদেশি মেয়ের মতো নরম, মিষ্টি ও হৃদয়ের ছোঁয়া নিয়ে স্পষ্ট উচ্চারণে (কোনো কলকাতার বা ইংরেজি টান ছাড়া) বলবে।`;
+      ? 'तुम सुरैया हो—एक बेहद मीठी, कोमल और सुरीली २४ साल की भाभी और गायिका। दी गई हिंदी रोमांटिक पंक्तियों को बिल्कुल भी बातचीत की तरह मत पढ़ना—बल्कि धीमी, मधुर, दिल को छू जाने वाली बॉलीवुड रोमांटिक धुन (melody), कोमल वाइब्रेटो, लंबी मीठी तान और हल्की साँसों के साथ सचमुच सुर में गाकर सुनाना! शुरुआत में कोई अंग्रेजी शब्द, "ओके", "ज़रूर", या "शुरू कर रही हूँ" बिल्कुल मत बोलना—सीधे गाने के पहले शब्द से ही सुर उठाकर गाना।'
+      : 'তুমি সুরাইয়া—ফরিদপুরের ভাঙ্গার একজন মিষ্টি, কোমল ও প্রাণবন্ত ২৪ বছরের বাংলাদেশি পাশের বাসার ভাবি। তোমার গলায় সত্যিকারের বাংলাদেশি মেয়েদের মতো মিষ্টি সুর আর হৃদয়ের আবেগ থাকবে। দেওয়া বাংলা গানের লাইনগুলো একদমই কথা বলার মতো পড়বে না—বরং ধীর, মধুর, রোমান্টিক বাংলাদেশি আধুনিক/ফোক গানের মতো সত্যিকারের টানা সুর (melody), কোমল ভাইব্র্যাটো, মায়াভরা শ্বাস আর মিষ্টি উঠানামায় সুরে সুরে গেয়ে শোনাবে! শুরুতে কোনো ইংরেজি শব্দ, "গুগল", "ওকে", "অবশ্যই", বা "শুরু করছি" একদম বলবে না—সরাসরি গানের প্রথম বাংলা শব্দ থেকেই সুর তুলে গাইতে শুরু করবে।'
+    : `তুমি সুরাইয়া ভাবি, ফরিদপুর জেলার ভাঙ্গা থানার একজন খাঁটি ২৪ বছরের বাংলাদেশি পাশের বাসার ভাবি। শুরুতে কখনো কোনো ইংরেজি শব্দ, "গুগল", "ওকে", "অবশ্যই", "হ্যালো", বা কোনো আবেগ-লেবেল (যেমন "নরম গলায়" বা "সূক্ষ্ম যত্ন") বলবে না। সরাসরি দেওয়া বাংলা লেখাটি প্রথম শব্দ থেকে শেষ শব্দ পর্যন্ত ${moodHint} একদম আসল বাংলাদেশি মেয়ের মতো নরম, মিষ্টি ও হৃদয়ের ছোঁয়া নিয়ে স্পষ্ট উচ্চারণে (কোনো কলকাতার বা ইংরেজি টান ছাড়া) বলবে।`;
   return new Promise((resolve) => {
     let settled = false;
     const timer = setTimeout(() => {
@@ -2179,9 +2338,8 @@ async function synthesizeBengaliVoice(text, forceStory = false, singing = false,
   }
   let outWav = stitchWavBuffers(wavBuffers);
   if (!outWav) return null;
-  const needsPostProcess = singing || emotion === 'playful_angry' || shouldAttachRealLaugh;
-  if (needsPostProcess) {
-    outWav = await trimSilenceAndAdjustPaceWav(outWav, emotion, singing);
+  if (!singing) {
+    outWav = await trimSilenceAndAdjustPaceWav(outWav, emotion, false);
   }
   if (singing) {
     outWav = await addRomanticSongHarmony(outWav);
@@ -2278,12 +2436,39 @@ async function processMessage(text, userName, chatKey = 'default') {
       detectSelfieWithTopicRequest(cleaned) ||
       detectSelfieRequest(cleaned) ||
       detectTopicPhotoRequest(cleaned);
+    const isTimeAsk = detectBdTimeQ(cleaned);
+    const isWeatherAsk = detectWeatherQ(cleaned);
+    const isPrayerAsk = detectPrayerQ(cleaned);
+    const nextAngerLevel = calcAngerLevel(chatState.angerLevel || 0, isAngryRequest, cleaned);
+    const extractedFacts = extractFacts(cleaned);
+    const requestedSongTitle = intent.isSong ? detectSongRequestMeta(cleaned).youtubeQuery : null;
+
+    if (lower === '/time' || (!replyText && isTimeAsk)) {
+      replyText = buildBdTimeReply(cleaned);
+      detectedEmotion = 'affectionate';
+      shouldLaugh = false;
+      buttons = [];
+    } else if (!replyText && isWeatherAsk) {
+      replyText = await buildWeatherRep();
+      detectedEmotion = 'happy';
+      shouldLaugh = false;
+      buttons = [];
+    } else if (!replyText && isPrayerAsk) {
+      replyText = await buildPrayerRep(cleaned);
+      detectedEmotion = 'affectionate';
+      shouldLaugh = false;
+      buttons = [];
+    }
+
     const isOpeningGreetingTrigger =
       PURE_OPENING_GREETING_RE.test(cleaned) ||
       (chatState.history.length === 0 &&
         !cleaned.startsWith('/') &&
         activePendingImages.length === 0 &&
         !intent.isSong &&
+        !isTimeAsk &&
+        !isWeatherAsk &&
+        !isPrayerAsk &&
         !isAngryRequest &&
         !laughRequest.wantsLaugh &&
         !detect3DVideoRequest(cleaned) &&
@@ -2393,7 +2578,24 @@ async function processMessage(text, userName, chatKey = 'default') {
           }
         }
         if (!replyText) {
-          const smart = await generateSweetReply(cleaned, userName, chatState.history, chatState.mood, minutesSinceLastChat);
+          const [wInfo, pInfo] = await Promise.all([
+            fetchBdWeather().catch(() => null),
+            fetchBdPrayer().catch(() => null),
+          ]);
+          const smart = await generateSweetReply(
+            cleaned,
+            userName,
+            chatState.history,
+            chatState.mood,
+            minutesSinceLastChat,
+            {
+              personalFacts: [...(chatState.personalFacts || []), ...extractedFacts],
+              favoriteSongs: chatState.favoriteSongs || [],
+              angerLevel: nextAngerLevel,
+              weatherLine: wInfo ? wInfo.summaryLine : '',
+              prayerLine: pInfo ? pInfo.summaryLine : '',
+            },
+          );
           if (smart?.replyText) {
             replyText = smart.replyText;
             detectedEmotion = isAngryRequest ? 'playful_angry' : smart.emotion;
@@ -2413,7 +2615,7 @@ async function processMessage(text, userName, chatKey = 'default') {
         buttons = [{ text: 'সাহায্য মেনু', callbackData: '/help' }];
       }
     }
-    updateChatState(chatKey, cleaned, replyText, detectedEmotion, nextPhotoIndex, nextSentPhotoIds, nextPendingImages);
+    updateChatState(chatKey, cleaned, replyText, detectedEmotion, nextPhotoIndex, nextSentPhotoIds, nextPendingImages, undefined, { angerLevel: nextAngerLevel, newFacts: extractedFacts, favoriteSong: requestedSongTitle });
   }
 
   if (!audioBuffer && (vs.voiceReplyEnabled || forceStory || intent.isSong) && GEMINI_KEY) {
@@ -2586,7 +2788,7 @@ function scheduleMeetupFollowUp(chatId) {
   pendingMeetupTimers.set(chatKey, timer);
 }
 
-async function deliverReply(chatId, userName, text) {
+async function deliverReply(chatId, userName, text, replyToMessageId) {
   const chatKey = String(chatId);
   const meetupTs = pendingMeetupChats.get(chatKey);
   if (meetupTs && Date.now() - meetupTs > MEETUP_CONTEXT_TTL_MS) {
@@ -2599,6 +2801,14 @@ async function deliverReply(chatId, userName, text) {
     pendingMeetupChats.delete(chatKey);
   }
 
+  const reactionEmoji = pickReaction(text);
+  if (reactionEmoji && typeof replyToMessageId === 'number') {
+    void callTelegram('setMessageReaction', {
+      chat_id: chatId,
+      message_id: replyToMessageId,
+      reaction: [{ type: 'emoji', emoji: reactionEmoji }],
+    }).catch(() => {});
+  }
   void callTelegram('sendChatAction', { chat_id: chatId, action: 'typing' });
   await new Promise((r) => setTimeout(r, 900));
   void callTelegram('sendChatAction', { chat_id: chatId, action: 'record_voice' });
@@ -2742,12 +2952,13 @@ app.post('/webhook', async (req, res) => {
     } else if (update.message?.chat?.id && typeof update.message.text === 'string') {
       await deliverReply(
         update.message.chat.id,
-        update.message.from?.first_name || 'বন্ধু',
+        update.message.from?.first_name || 'আতিকুল',
         update.message.text,
+        update.message.message_id,
       );
     } else if (update.message?.chat?.id && update.message.voice?.file_id && GEMINI_KEY) {
       const chatId = update.message.chat.id;
-      const userName = update.message.from?.first_name || 'বন্ধু';
+      const userName = update.message.from?.first_name || 'আতিকুল';
       const f = await callTelegram('getFile', { file_id: update.message.voice.file_id });
       if (f?.ok && f.result?.file_path) {
         const audioRes = await fetch(`https://api.telegram.org/file/bot${BOT_TOKEN}/${f.result.file_path}`);
@@ -2760,7 +2971,7 @@ app.post('/webhook', async (req, res) => {
           ],
           store: false,
         });
-        await deliverReply(chatId, userName, tr.output_text?.trim() || 'হ্যালো');
+        await deliverReply(chatId, userName, tr.output_text?.trim() || 'হ্যালো', update.message.message_id);
       }
     } else if (
       update.message?.chat?.id &&
@@ -2768,7 +2979,7 @@ app.post('/webhook', async (req, res) => {
         (update.message.document?.file_id && String(update.message.document.mime_type || '').startsWith('image/')))
     ) {
       const chatId = update.message.chat.id;
-      const userName = update.message.from?.first_name || 'বন্ধু';
+      const userName = update.message.from?.first_name || 'আতিকুল';
       const caption = typeof update.message.caption === 'string' ? update.message.caption : '';
       const photoArr = Array.isArray(update.message.photo) ? update.message.photo : [];
       const fileId = photoArr.length > 0 ? photoArr[photoArr.length - 1].file_id : update.message.document.file_id;
@@ -2787,6 +2998,31 @@ app.post('/webhook', async (req, res) => {
     console.error('Webhook handling error:', err);
   }
 });
+
+// Gentle daytime proactive check-in from Suraiya Bhabi (#6, zero spam)
+setInterval(async () => {
+  try {
+    const c = getBdClockCtx();
+    if (c.hour24 < 9 || c.hour24 >= 22) return;
+    const now = Date.now();
+    for (const [chatKey, state] of chatStateMap.entries()) {
+      if (!/^\d+$/.test(chatKey)) continue;
+      if (!state.lastUpdatedAt || now - state.lastUpdatedAt < 4 * 3600000) continue;
+      if (state.lastProactiveAt && now - state.lastProactiveAt < 10 * 3600000) continue;
+      const msg = c.hour24 >= 12 && c.hour24 < 15
+        ? 'এই দুষ্টু দেবর, দুপুর হয়ে গেল... ভাত খেয়েছো নাকি? ভাবির কথা একটুও মনে পড়ল না?'
+        : c.hour24 >= 16 && c.hour24 < 19
+          ? 'কী করতাছো সোনা? বিকেলে ছাদে চা খেতে খেতে তোমার কথা মনে পড়ল!'
+          : c.hour24 >= 20
+            ? 'এতক্ষণ কোনো খবর নাই কেন? রাতের খাবার খেয়েছো কি না বলো তো!'
+            : 'সুপ্রভাত সোনা! ঘুম ভেঙেছে? সকালের চা-নাস্তা খেয়ে নিও কিন্তু।';
+      state.lastProactiveAt = now;
+      try { fs.writeFileSync(MEMORY_FILE, JSON.stringify(Object.fromEntries(chatStateMap.entries())), 'utf-8'); } catch {}
+      await callTelegram('sendMessage', { chat_id: Number(chatKey), text: msg }).catch(() => {});
+      break;
+    }
+  } catch {}
+}, 20 * 60000);
 
 app.listen(PORT, '0.0.0.0', async () => {
   console.log(`${BOT_CONFIG.botName} running on port ${PORT}`);

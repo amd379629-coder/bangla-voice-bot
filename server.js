@@ -200,17 +200,19 @@ function loadChatMemory() {
 }
 const chatStateMap = new Map(loadChatMemory());
 function getChatState(chatKey) {
-  return chatStateMap.get(String(chatKey || 'default')) || { history: [], mood: 'affectionate', lastUpdatedAt: 0, photoIndex: 0, sentPhotoIds: [], pendingImages: [], lastUserPhoto: null, angerLevel: 0, personalFacts: [], favoriteSongs: [], lastProactiveAt: 0 };
+  return chatStateMap.get(String(chatKey || 'default')) || { history: [], mood: 'affectionate', lastUpdatedAt: 0, photoIndex: 0, sentPhotoIds: [], pendingImages: [], lastUserPhoto: null, angerLevel: 0, pout: null, persuasion: null, personalFacts: [], favoriteSongs: [], reminders: [], gameState: null, lastProactiveAt: 0 };
 }
 function updateChatState(chatKey, userText, assistantText, mood, photoIndex, sentPhotoIds, pendingImages, lastUserPhoto, extras) {
   const key = String(chatKey || 'default');
   if (!userText || !assistantText) return;
+  const now = Date.now();
   const existing = getChatState(key);
+  const freshHistory = existing.history.filter((t) => !t.at || now - t.at <= 24 * 3600000);
   const updated = [
-    ...existing.history,
-    { role: 'user', text: userText.slice(0, 350) },
-    { role: 'assistant', text: assistantText.slice(0, 350) },
-  ].slice(-24);
+    ...freshHistory,
+    { role: 'user', text: userText.slice(0, 350), at: now },
+    { role: 'assistant', text: assistantText.slice(0, 420), at: now },
+  ].slice(-90);
   const mergedFacts = [...(existing.personalFacts || [])];
   for (const fact of (extras && extras.newFacts) || []) {
     if (fact && !mergedFacts.includes(fact)) mergedFacts.push(fact);
@@ -222,14 +224,18 @@ function updateChatState(chatKey, userText, assistantText, mood, photoIndex, sen
   chatStateMap.set(key, {
     history: updated,
     mood: VALID_EMOTIONS.includes(mood) ? mood : 'affectionate',
-    lastUpdatedAt: Date.now(),
+    lastUpdatedAt: now,
     photoIndex: typeof photoIndex === 'number' ? photoIndex : existing.photoIndex || 0,
     sentPhotoIds: Array.isArray(sentPhotoIds) ? sentPhotoIds : existing.sentPhotoIds || [],
     pendingImages: Array.isArray(pendingImages) ? pendingImages : existing.pendingImages || [],
     lastUserPhoto: lastUserPhoto !== undefined ? lastUserPhoto : existing.lastUserPhoto || null,
     angerLevel: extras && typeof extras.angerLevel === 'number' ? extras.angerLevel : (existing.angerLevel || 0),
-    personalFacts: mergedFacts.slice(-25),
-    favoriteSongs: mergedSongs.slice(-12),
+    pout: extras && 'pout' in extras ? (extras.pout || null) : (existing.pout || null),
+    persuasion: extras && 'persuasion' in extras ? (extras.persuasion || null) : (existing.persuasion || null),
+    personalFacts: mergedFacts.slice(-40),
+    favoriteSongs: mergedSongs.slice(-14),
+    reminders: extras && Array.isArray(extras.reminders) ? extras.reminders : (existing.reminders || []),
+    gameState: extras && 'gameState' in extras ? (extras.gameState || null) : (existing.gameState || null),
     lastProactiveAt: existing.lastProactiveAt || 0,
   });
   if (chatStateMap.size > 250) {
@@ -388,15 +394,19 @@ async function buildPrayerRep(msg) {
   return `আজ ভাঙ্গার নামাজের সময়: ফজর ${p.timingsBn.Fajr}, জোহর ${p.timingsBn.Dhuhr}, আসর ${p.timingsBn.Asr}, মাগরিব ${p.timingsBn.Maghrib}, আর এশা ${p.timingsBn.Isha}। নামাজ মিস করো না কিন্তু!`;
 }
 function extractFacts(msg) {
-  const text = (msg || '').trim(); if (!text || text.length > 260) return [];
+  const text = (msg || '').trim(); if (!text || text.length > 320) return [];
   const out = [];
   const res = [
-    /(?:আমার\s*প্রিয়\s*(?:খাবার|গান|রঙ|রং|খেলা|মানুষ|জায়গা))\s*(?:হলো|হচ্ছে|হল)?\s*([^।!?\n,]{2,40})/i,
+    /(?:আমার\s*প্রিয়\s*(?:খাবার|গান|রঙ|রং|খেলা|মানুষ|জায়গা|ফল|মাছ|সিনেমা|বই|ঋতু))\s*(?:হলো|হচ্ছে|হল|নাম)?\s*([^।!?\n,]{2,45})/i,
+    /(?:আমার\s*(?:খুব\s*)?পছন্দ|আমি\s*খুব\s*ভালোবাসি)\s*([^।!?\n,]{2,45})/i,
+    /(?:আমার\s*(?:পছন্দ\s*না|ভালো\s*লাগে\s*না|অপছন্দ))\s*([^।!?\n,]{2,45})/i,
+    /(?:আমার\s*জন্মদিন|বার্থডে|birthday)\s*(?:হলো|হল|হচ্ছে|আছে|তারিখ)?\s*([^।!?\n,]{2,40})/i,
+    /(?:আমি\s*[^।!?\n,]{2,35}\s*(?:করি|পড়ি|চাকরি\s*করি|ব্যবসা\s*করি|থাকি))/i,
     /(?:আমার\s*জ্বর|মাথা\s*ব্যথা|পেট\s*ব্যথা|সর্দি|কাশি|শরীর\s*খারাপ)/i,
-    /(?:কাল(?:কে)?\s*(?:আমার\s*)?পরীক্ষা|পরীক্ষা\s*আছে|ইন্টারভিউ\s*আছে|অফিস\s*আছে|জন্মদিন)/i,
-    /(?:আমি\s*(?:এখন\s*)?(?:বাইরে|বাড়ি|ঢাকা|ভাঙ্গা|কলেজ|অফিস|বাজারে|রাস্তায়|ফরিদপুর)\s*(?:যাচ্ছি|আছি|যাবো))/i,
+    /(?:কাল(?:কে)?\s*(?:আমার\s*)?পরীক্ষা|পরীক্ষা\s*আছে|ইন্টারভিউ\s*আছে|অফিস\s*আছে)/i,
+    /(?:মনে\s*রেখো|ভুলে\s*যেও\s*না|কথা\s*দিলাম)\s*([^।!?\n]{3,60})/i,
   ];
-  for (const r of res) { const m = text.match(r); if (m) out.push(m[0].trim().slice(0, 75)); }
+  for (const r of res) { const m = text.match(r); if (m) out.push(m[0].trim().slice(0, 85)); }
   return out;
 }
 function calcAngerLevel(prev, isAngryNow, msg) {
@@ -412,6 +422,152 @@ function pickReaction(msg) {
   if (/(?:মন\s*খারাপ|কষ্ট|জ্বর|মাথা\s*ব্যথা|অসুস্থ|ক্লান্ত|কান্না|sad|tired)/i.test(t)) return '🥺';
   if (/(?:সালাম|আসসালামু|জুম্মা|আলহামদুলিল্লাহ|ইনশাআল্লাহ|আল্লাহ\s*হাফেজ|salam|jummah)/i.test(t)) return '🙏';
   if (/(?:হাই|হ্যালো|ভাবি|সুরাইয়া|hi|hello)/i.test(t)) return '🥰';
+  return null;
+}
+function calcPersuasion(prev, msg, now = Date.now()) {
+  const text = (msg || '').trim();
+  if (!text) return { nextState: null, stage: 'none' };
+  const coaxRe = /(?:প্লিজ|প্লীজ|please|plz|মানো\s*না|মেনে\s*নাও|রাজি\s*হও|রাজি\s*হয়ে\s*যাও|একটু\s*মানো|লক্ষ্মী\s*ভাবি|মিষ্টি\s*ভাবি|ভালো\s*ভাবি|ভাবি\s*সোনা|সোনা\s*ভাবি|সরি|sorry|মাফ|ভালোবাসি|ভালবাসি|অনুরোধ|আবদার|না\s*বোলো\s*না|না\s*বলো\s*না|কষ্ট\s*দিও\s*না|মন\s*খারাপ\s*হবে|প্লিজ\s*ভাবি|দেও\s*না|দাও\s*না|করো\s*না|শোনো\s*না|চলো\s*না|mano\s*na|raji\s*how|raji\s*ho|dao\s*na|koro\s*na|cholo\s*na)/i;
+  const reqRe = /(?:দাও|দেও|দিবা|দিবে|করো|করবা|করবে|চলো|যাই|আসো|আসবা|বসো|বসবা|শোনাও|শুনাও|বানিয়ে\s*দাও|করে\s*দাও|নিয়ে\s*এসো|খাইয়ে\s*দাও|খাবার|নাস্তা|গল্প|ছাদে|ঘুরতে|দেখা\s*করো|কথা\s*রাখো|হ্যাঁ\s*বলো|মেনে\s*নাও|পাশে\s*বসো|dao|deo|khabar|nasta|cholo|dekha\s*koro|diba|koro)/i;
+  const skipRe = /(?:কয়টা\s*বাজে|কয়টা\s*বাজে|তারিখ|কী\s*বার|আবহাওয়া|বৃষ্টি|নামাজ|ফজর|জোহর|আসর|মাগরিব|এশা|গান\s*শোনাও|গান\s*গাও|হিন্দি\s*গান|বাংলা\s*গান|বাসা[য়ই]\s*কে[উও]|সামি|মাহিম|মারুপ|কী\s*করো|কী\s*করতাছো|কেমন\s*আছো|\btime\b|\bweather\b|\bsong\b)/i;
+  const isFresh = prev && prev.step > 0 && prev.step < 3 && now - prev.updatedAt < 30 * 60000;
+  if (isFresh && (coaxRe.test(text) || reqRe.test(text))) {
+    const nextStep = prev.step + 1;
+    if (nextStep >= 3) return { nextState: null, stage: 'agree' };
+    return { nextState: { topic: prev.topic, step: 2, updatedAt: now }, stage: 'soften' };
+  }
+  if (isFresh && !skipRe.test(text)) return { nextState: prev, stage: 'none' };
+  if (skipRe.test(text)) return { nextState: isFresh ? prev : null, stage: 'none' };
+  if (reqRe.test(text) && text.length <= 160) return { nextState: { topic: text.slice(0, 80), step: 1, updatedAt: now }, stage: 'resist' };
+  return { nextState: isFresh ? prev : null, stage: 'none' };
+}
+function fmtShortBdTime(ts) {
+  if (!ts) return '';
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Dhaka', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(new Date(ts));
+    const h = parts.find((p) => p.type === 'hour')?.value || '';
+    const m = parts.find((p) => p.type === 'minute')?.value || '';
+    const ap = parts.find((p) => p.type === 'dayPeriod')?.value || '';
+    return h && m ? `${toBnDigits(h)}:${toBnDigits(m)} ${/pm/i.test(ap) ? 'PM' : 'AM'}` : '';
+  } catch { return ''; }
+}
+const SAMI_DAILY = [
+  'আজ সকালে বিদেশ থেকে সামির ফোন এসেছিল, সবার জন্য খুব মন খারাপ করছে।',
+  'গত রাতে ভিডিও কলে মাহিম-মারুপকে দেখে সামি খুব খুশি হয়েছিল।',
+  'আজ সামি ফোনে ব্যস্ত থাকায় ছোট করে কথা হয়েছে।',
+  'সামি বলছিল ওখানে নাকি বেশ ঠান্ডা, ওকে সাবধানে থাকতে বললাম।',
+  'সামি আজ ফোন করে তোমারও খোঁজ নিয়েছে।',
+];
+const MAHIM_DAILY = [
+  'বড় ছেলে মাহিমের আজ স্কুলে অঙ্ক পরীক্ষা ছিল।',
+  'মাহিম আজ বিকেলে বন্ধুদের সাথে মাঠে ক্রিকেট খেলছে।',
+  'মাহিম আজ খুব মন দিয়ে বাংলা রচনা লিখছে।',
+  'মাহিম আজ নিজের পড়ার টেবিলটা নিজেই গুছিয়েছে।',
+  'মাহিম আজ ছোট ভাই মারুপকে ছড়া পড়াচ্ছিল।',
+];
+const MARUP_DAILY = [
+  'ছোট ছেলে মারুপ আজ খেলনা গাড়িটা ভেঙে ফেলে কেঁদেছে, পরে চুপ করিয়েছি।',
+  'মারুপ আজ খাতায় গোল গোল এঁকে বলছে পাইলট হবে।',
+  'মারুপ আজ গল্প শুনিয়ে শুনিয়ে ভাত খেয়েছে।',
+  'মারুপ আজ নতুন একটা ছড়া মুখস্থ করেছে।',
+  'মারুপ আজ আমাকে জড়িয়ে ধরে ঘুমিয়ে পড়েছে।',
+];
+const MENU_DAILY = [
+  'ভাত, পাতলা ডাল, আলু ভর্তা আর রুই মাছ ভুনা',
+  'গরম খিচুড়ি, ডিম ভাজি আর বেগুন ভাজা',
+  'ভাত, পালং শাক ভাজি আর কাতলা মাছের ঝোল',
+  'মোরগ পোলাও',
+  'ভাত, চিংড়ি ভুনা আর টমেটো চাটনি',
+  'রুটি, ঝাল মুরগির ঝোল আর একটু পায়েস',
+];
+function getDailyHomeLine() {
+  const dk = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka' }).format(new Date());
+  let h = 0; for (let i = 0; i < dk.length; i++) h = (h * 31 + dk.charCodeAt(i)) >>> 0;
+  return `আজকের ঘরোয়া গল্প (${dk}): সামি: ${SAMI_DAILY[h % SAMI_DAILY.length]} মাহিম: ${MAHIM_DAILY[(h + 2) % MAHIM_DAILY.length]} মারুপ: ${MARUP_DAILY[(h + 3) % MARUP_DAILY.length]} আজকের রান্না: ${MENU_DAILY[(h + 1) % MENU_DAILY.length]}।`;
+}
+function calcPout(prev, msg, minsGap, isHardAngry, now = Date.now()) {
+  const t = (msg || '').trim();
+  const prevLvl = prev && now - prev.updatedAt < 6 * 3600000 ? prev.level : 0;
+  if (isHardAngry) return { level: 3, reason: 'সীমা ছাড়ানো কথায় রাগ', updatedAt: now };
+  if (/(?:সরি|sorry|মাফ|ভুল\s*হয়েছে|ভুল\s*হয়েছে|রাগ\s*ভাঙো|অভিমান\s*ভাঙো|রাগ\s*করো\s*না|ক্ষমা|দুঃখিত|ভাবি\s*সোনা|লক্ষ্মী\s*ভাবি|আদর|ভালোবাসি)/i.test(t)) {
+    const n = Math.max(0, prevLvl - 2);
+    return { level: n, reason: n > 0 ? 'আরেকটু আদর করে মানাও' : '', updatedAt: now };
+  }
+  if (/(?:চুপ\s*কর|চুপ\s*থাক|ভালো\s*লাগে\s*না|বিরক্ত|বেয়াদব|ফালতু|বাজে|পচা|অন্য\s*মেয়ে|গার্লফ্রেন্ড|বউ\s*দেখ|shut\s*up|boring)/i.test(t)) {
+    return { level: Math.min(3, Math.max(2, prevLvl + 1)), reason: 'কথায় অভিমান জমেছে', updatedAt: now };
+  }
+  if (minsGap >= 480 && prevLvl === 0) return { level: 1, reason: 'অনেকক্ষণ পর মেসেজ দিয়েছে তাই একটু অভিমান', updatedAt: now };
+  return { level: Math.max(0, prevLvl - 1), reason: prev ? prev.reason : '', updatedAt: now };
+}
+function detectStoryPoem(msg) {
+  const t = (msg || '').trim();
+  if (/(?:ঘুম\s*আসছে\s*না|ঘুমপাড়ানি|ঘুম\s*পাড়াও|lullaby|can'?t\s*sleep)/i.test(t)) return 'lullaby';
+  if (/(?:কবিতা|ছড়া|আবৃত্তি|poem|poetry|শায়েরি)/i.test(t)) return 'poem';
+  if (/(?:গল্প\s*(?:বলো|শোনাও|শুনাও|একটা)|ছোট\s*গল্প|রূপকথা|story\s*bolo)/i.test(t)) return 'story';
+  return null;
+}
+function bn2en(s) {
+  return String(s).replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d)));
+}
+function parseRemReq(msg, now = Date.now()) {
+  const raw = (msg || '').trim();
+  if (!/(?:মনে\s*করিয়ে|মনে\s*করায়|রিমাইন্ড|ডেকে\s*দিও|ডাক\s*দিও|remind\s*me)/i.test(raw)) return null;
+  const en = bn2en(raw);
+  let dueAt = null; let labelBn = '';
+  if (/(?:আধা\s*(?:ঘণ্টা|ঘন্টা)|half\s*(?:an\s*)?hour)/i.test(en)) { dueAt = now + 30 * 60000; labelBn = 'আধা ঘণ্টা পর'; }
+  if (!dueAt) {
+    const rm = en.match(/(\d{1,3})\s*(?:মিনিট|min(?:ute)?s?)/i);
+    if (rm) { const m = Math.max(1, Math.min(720, Number(rm[1]))); dueAt = now + m * 60000; labelBn = toBnDigits(m) + ' মিনিট পর'; }
+  }
+  if (!dueAt) {
+    const rh = en.match(/(\d{1,2})\s*(?:ঘণ্টা|ঘন্টা|hr|hour)/i);
+    if (rh) { const h = Math.max(1, Math.min(24, Number(rh[1]))); dueAt = now + h * 3600000; labelBn = toBnDigits(h) + ' ঘণ্টা পর'; }
+  }
+  if (!dueAt) {
+    const sc = en.match(/(ভোর|সকাল|দুপুর|বিকেল|সন্ধ্যা|রাত)?\s*(\d{1,2})(?::(\d{2}))?\s*(টা|টায়|am|pm)?/i);
+    if (sc && (sc[1] || sc[3] || sc[4])) {
+      let h24 = Number(sc[2]); const mn = sc[3] ? Number(sc[3]) : 0;
+      const p = (sc[1] || sc[4] || '').toLowerCase();
+      if (/(?:বিকেল|সন্ধ্যা|রাত|pm)/.test(p) && h24 < 12) h24 += 12;
+      else if (/দুপুর/.test(p) && h24 >= 1 && h24 <= 4) h24 += 12;
+      else if (/(?:ভোর|সকাল|am)/.test(p) && h24 === 12) h24 = 0;
+      const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Dhaka', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(now));
+      const y = Number(parts.find((x) => x.type === 'year')?.value);
+      const m = Number(parts.find((x) => x.type === 'month')?.value);
+      const d = Number(parts.find((x) => x.type === 'day')?.value);
+      let tMs = Date.UTC(y, m - 1, d, h24 - 6, mn, 0);
+      if (tMs <= now + 10000) tMs += 24 * 3600000;
+      dueAt = tMs; labelBn = fmtHour12Bn(h24, mn).timeTextBn;
+    }
+  }
+  if (!dueAt) return null;
+  let task = raw
+    .replace(/(?:আধা\s*(?:ঘণ্টা|ঘন্টা)|এক\s*(?:ঘণ্টা|ঘন্টা|মিনিট)|[০-৯\d]+\s*(?:মিনিট|ঘণ্টা|ঘন্টা|min(?:ute)?s?|hr|hour)s?\s*(?:পর|পরে|later)?)/gi, ' ')
+    .replace(/(?:রাত|সকাল|দুপুর|বিকেল|সন্ধ্যা|ভোর|[০-৯\d]+\s*(?::[০-৯\d]{2})?\s*(?:টায়|টা|am|pm)?|মনে\s*করিয়ে\s*(?:দিও|দেও|দাও)?|মনে\s*করায়\s*(?:দিও|দেও|দাও)?|ডেকে\s*দিও|ডাক\s*দিও|আমাকে|একটু|ভাবি|সুরাইয়া|প্লিজ|remind\s*me)/gi, ' ')
+    .replace(/\s+/g, ' ').trim();
+  if (!task || task.length < 2) task = 'পানি খাও আর একটু বিশ্রাম নাও';
+  return { text: task.slice(0, 120), dueAt, labelBn };
+}
+const RIDDLES_ARR = [
+  { q: 'কোন জিনিস যতই দাও ততই কমে না বরং বাড়ে?', a: 'বিদ্যা বা জ্ঞান', keys: ['বিদ্যা', 'জ্ঞান', 'শিক্ষা'] },
+  { q: 'মাথা আছে পা নেই, চোখ আছে কিন্তু দেখতে পায় না—কী?', a: 'নারকেল', keys: ['নারকেল', 'নারিকেল', 'ডাব'] },
+  { q: 'সারাদিন চলে কিন্তু কোথাও যায় না—কী?', a: 'ঘড়ি', keys: ['ঘড়ি', 'ঘড়ি', 'clock', 'watch'] },
+  { q: 'কোন জিনিস ভাঙার আগে ব্যবহার করা যায় না?', a: 'ডিম', keys: ['ডিম', 'egg'] },
+  { q: 'কোন জিনিস পানিতে ফেললে ভিজে না?', a: 'ছায়া', keys: ['ছায়া', 'ছায়া'] },
+  { q: 'দাঁত আছে কিন্তু কামড়াতে পারে না—কী?', a: 'চিরুনি', keys: ['চিরুনি'] },
+  { q: 'সাদা মাঠ, কালো বীজ, যে বোনে সে পড়ে—কী?', a: 'বই বা খাতা', keys: ['বই', 'খাতা', 'কলম'] },
+];
+const TRUTHS_ARR = [
+  'সত্যি করে বলো তো, আমাকে প্রথম দেখে বা কথা বলে তোমার কী মনে হয়েছিল?',
+  'সত্যি বলো, তোমার জীবনের সবচেয়ে মজার ঘটনা কোনটা?',
+  'সত্যি বলো, ভাবি হিসেবে আমাকে ১০-এ কত দেবে?',
+  'সত্যি বলো, স্কুলে থাকতে তুমি কতটা দুষ্টু ছিলে?',
+];
+function detectGameReq(msg) {
+  const t = (msg || '').trim();
+  if (/(?:ধাঁধা|ধাধা|riddle)/i.test(t)) return 'riddle';
+  if (/(?:সত্যি\s*মিথ্যা|ট্রুথ|truth)/i.test(t)) return 'truth';
+  if (/(?:খেলা\s*খেল|গেম\s*খেল|খেলবো|খেলব|বোর\s*লাগছে)/i.test(t)) return 'riddle';
   return null;
 }
 
@@ -573,7 +729,9 @@ function detectExplicitLaughRequest(message) {
 }
 
 function detectAngryTrigger(message) {
-  return /(?:রাগ\s*(?:করো|হও|দেখাও|করবা|হলে)|চিল্লা|চিলা|বকা\s*(?:দাও|দেও|দিবা)|ঝগড়া|অন্য\s*(?:মেয়ে|কাউকে|গার্লফ্রেন্ড)|ব্রেকআপ|ছেড়ে\s*যা|চলে\s*যাও|ব্লক|ফালতু|বিরক্ত|বাজে\s*মেয়ে|পচা|ঘৃণা|চুপ\s*(?:করো|থাকো|যাও)|কথা\s*বলব\s*না|তোমাকে\s*ভালোবাসি\s*না|\bangry\b|\bshout\b|\bscold\b|\bbreak\s*up\b)/i.test((message || '').trim());
+  const t = (message || '').trim();
+  if (/(?:রাগ\s*(?:করো|কোরো|হও|করবা|থাকো|দেখিও)\s*না|অভিমান\s*(?:করো|কোরো)\s*না|সরি|sorry|মাফ\s*করো)/i.test(t)) return false;
+  return /(?:রাগ\s*(?:করো|হও|দেখাও|করবা|হলে)(?!\s*না)|চিল্লা|চিলা|বকা\s*(?:দাও|দেও|দিবা)|ঝগড়া|অন্য\s*(?:মেয়ে|কাউকে|গার্লফ্রেন্ড)|ব্রেকআপ|ছেড়ে\s*যা|চলে\s*যাও|ব্লক|ফালতু|বিরক্ত|বাজে\s*মেয়ে|পচা|ঘৃণা|চুপ\s*(?:করো|থাকো|যাও)|কথা\s*বলব\s*না|তোমাকে\s*ভালোবাসি\s*না|\bangry\b|\bshout\b|\bscold\b|\bbreak\s*up\b)/i.test(t);
 }
 
 function detectRomanticWhisperRequest(message) {
@@ -726,23 +884,34 @@ function parseEmotionJsonReply(rawText, fallbackMood = 'affectionate') {
   try {
     const parsed = JSON.parse(cleaned);
     if (typeof parsed?.replyText === 'string' && parsed.replyText.trim()) {
+      const followUpLines = Array.isArray(parsed.followUpLines)
+        ? parsed.followUpLines.filter((x) => typeof x === 'string' && x.trim().length >= 3).map((x) => x.trim().slice(0, 260)).slice(0, 2)
+        : [];
+      const rememberFact = typeof parsed.rememberFact === 'string' && parsed.rememberFact.trim().length >= 4 ? parsed.rememberFact.trim().slice(0, 95) : null;
       return {
         replyText: parsed.replyText.trim(),
         emotion: VALID_EMOTIONS.includes(parsed.emotion) ? parsed.emotion : fallbackMood,
         shouldLaugh: Boolean(parsed.shouldLaugh),
+        followUpLines,
+        rememberFact,
       };
     }
   } catch {}
-  return { replyText: cleaned, emotion: fallbackMood, shouldLaugh: hasPlayfulLaughterCue(cleaned) };
+  return { replyText: cleaned, emotion: fallbackMood, shouldLaugh: hasPlayfulLaughterCue(cleaned), followUpLines: [], rememberFact: null };
 }
 
 async function generateSweetReply(userMessage, userName, history = [], previousMood = 'affectionate', minutesSinceLastChat = 0, extraContext = {}) {
   const { isSong, isStory } = detectVoiceIntent(userMessage);
   const safeUser = userName || 'আতিকুল';
-  const lastAssistantTurn = [...history].reverse().find((t) => t.role === 'assistant');
-  const lastUserTurn = [...history].reverse().find((t) => t.role === 'user');
-  const historyLines = history.length
-    ? history.slice(-20).map((t) => `${t.role === 'user' ? safeUser : BOT_CONFIG.botName}: ${t.text}`).join('\n')
+  const nowMs = Date.now();
+  const history24h = history.filter((t) => !t.at || nowMs - t.at <= 24 * 3600000).slice(-50);
+  const lastAssistantTurn = [...history24h].reverse().find((t) => t.role === 'assistant');
+  const lastUserTurn = [...history24h].reverse().find((t) => t.role === 'user');
+  const historyLines = history24h.length
+    ? history24h.map((t) => {
+        const st = fmtShortBdTime(t.at);
+        return `${st ? '[' + st + '] ' : ''}${t.role === 'user' ? safeUser : BOT_CONFIG.botName}: ${t.text}`;
+      }).join('\n')
     : '';
   const continuityBlock = lastAssistantTurn
     ? `সর্বশেষ কথা যেখানে থেমেছিল:${lastUserTurn ? `\n- ${safeUser} বলেছিল: "${lastUserTurn.text}"` : ''}\n- তুমি (${BOT_CONFIG.botName}) সর্বশেষ বলেছিলে: "${lastAssistantTurn.text}"\n\nএখন (যত সময় পরই হোক) ${safeUser} ঠিক তার পরের মেসেজ দিয়েছে: "${userMessage}"`
@@ -833,27 +1002,51 @@ async function generateSweetReply(userMessage, userName, history = [], previousM
   ].filter(Boolean).map((h) => '\n- ' + h).join('');
 
   const bdClock = getBdClockCtx();
+  const dailyStoryLine = getDailyHomeLine();
   const angerLevel = extraContext.angerLevel || 0;
-  const personalFactsList = (extraContext.personalFacts || []).slice(-10);
+  const poutLevel = extraContext.poutLevel || 0;
+  const storyKind = extraContext.storyKind || null;
+  const personalFactsList = (extraContext.personalFacts || []).slice(-18);
   const favoriteSongsList = (extraContext.favoriteSongs || []).slice(-6);
-  const replyLengthGuide = trimmedUser.length <= 25
-    ? 'খুব ছোট ও চটপটে—১টি স্বাভাবিক কথ্য বাক্য (প্রায় ৫ থেকে ১৪ শব্দের মধ্যে)।'
-    : isLongStory
-      ? 'মন দিয়ে শুনে যত্নশীল ও আন্তরিক—২ থেকে ৩টি সংক্ষিপ্ত কথ্য বাক্য (প্রায় ১৮ থেকে ৩৮ শব্দের মধ্যে)।'
-      : 'স্বাভাবিক ও দ্রুত—১ থেকে ২টি সংক্ষিপ্ত কথ্য বাক্য (প্রায় ৬ থেকে ২২ শব্দের মধ্যে)।';
+  const replyLengthGuide = storyKind
+    ? 'মিষ্টি, শান্ত ও আরামদায়কভাবে ৩–৪টি সুন্দর বাক্য (প্রয়োজনে followUpLines-এ আরও ১–২ অংশে ভাগ করবে)।'
+    : trimmedUser.length <= 25
+      ? 'খুব ছোট ও চটপটে—১টি স্বাভাবিক কথ্য বাক্য (প্রায় ৫ থেকে ১৪ শব্দের মধ্যে)।'
+      : isLongStory
+        ? 'মন দিয়ে শুনে যত্নশীল ও আন্তরিক—২ থেকে ৩টি সংক্ষিপ্ত কথ্য বাক্য (প্রায় ১৮ থেকে ৩৮ শব্দের মধ্যে)।'
+        : 'স্বাভাবিক ও দ্রুত—১ থেকে ২টি সংক্ষিপ্ত কথ্য বাক্য (প্রায় ৬ থেকে ২২ শব্দের মধ্যে)।';
+  const poutHint = !isAngry && poutLevel >= 2
+    ? `\n- **অভিমান ও রাগ ভাঙানো মোড (স্তর ${poutLevel}/৩)**: একটু চুপচাপ, ঠান্ডা ও অভিমানী গলায় সংক্ষিপ্ত কথা বলো; আদর করে সরি বললে তবেই গলে যাবে!`
+    : (!isAngry && poutLevel === 1 ? '\n- **হালকা মিষ্টি অভিমান**: অনেকক্ষণ পর মেসেজ দিয়েছে তাই একটু মিষ্টি অভিমান দেখাও।' : '');
+  const storyHint = storyKind === 'lullaby'
+    ? '\n- **ঘুমপাড়ানি ভয়েজ মোড**: নরম, শান্ত ও আরামদায়ক গলায় মিষ্টি ঘুমপাড়ানি কথা শোনাও।'
+    : storyKind === 'poem'
+      ? '\n- **মিষ্টি বাংলা কবিতা মোড**: সহজ ও সুন্দর ৪–৬ লাইনের বাংলা কবিতা শোনাও।'
+      : storyKind === 'story'
+        ? '\n- **ছোট গল্প মোড**: ঘরোয়া মিষ্টি একটা ছোট্ট বাংলা গল্প শোনাও (প্রয়োজনে ২–৩ ভয়েজ অংশে)।'
+        : '';
   const lingeringAngerHint = !isAngry && angerLevel >= 2
     ? `\n- **আগের অভিমান এখনো পুরো ভাঙেনি (স্তর ${angerLevel}/৩)**: এক মেসেজেই গলে যেয়ো না—একটু চুপচাপ, নরম কিন্তু অভিমানী জবাব দাও; ও যদি আদর করে বা সরি বলে, তখন হালকা নরম হও।`
     : (!isAngry && angerLevel === 1 ? '\n- **অভিমান প্রায় ভেঙে গেছে (স্তর ১/৩)**: এখন নরম হয়ে এসেছো—মিষ্টি করে একটু খুনসুটি দিয়ে স্বাভাবিক হয়ে যাও।' : '');
   const liveInfoLines = [
     bdClock.fullPromptLine,
+    dailyStoryLine,
     extraContext.weatherLine ? `আসল আবহাওয়া: ${extraContext.weatherLine} (প্রাসঙ্গিক হলে স্বাভাবিকভাবে বলো)।` : '',
     extraContext.prayerLine ? `নামাজের সময়: ${extraContext.prayerLine} (আজানের কাছাকাছি হলে নামাজের কথা মনে করিয়ে দাও)।` : '',
   ].filter(Boolean).map((l) => '- ' + l).join('\n');
   const memoryDiaryLines = [
-    personalFactsList.length > 0 ? `- "${safeUser}" সম্পর্কে মনে রাখা কথা: ${personalFactsList.join('; ')}` : '',
+    personalFactsList.length > 0 ? `- "${safeUser}" সম্পর্কে চিরস্থায়ী ডায়েরিতে মনে রাখা কথা: ${personalFactsList.join('; ')}` : '',
     favoriteSongsList.length > 0 ? `- "${safeUser}"-এর পছন্দের গানের ডায়েরি: ${favoriteSongsList.join(', ')}` : '',
   ].filter(Boolean).join('\n');
 
+  const pStage = extraContext.persuasionStage || 'none';
+  const persuasionHint = !isAngry && pStage === 'resist'
+    ? '\n- **প্রথম আবদারেই রাজি নয় (ধাপ ১/৩)**: হুট করে এক মেসেজেই মেনে নিও না—মিষ্টি করে একটু না বলো বা শর্ত দাও যাতে ও তোমাকে আরও আদর করে মানায় (যেমন: "না না, এত সহজে রাজি হবো না! আগে একটু মিষ্টি করে মানাও দেখি?")।'
+    : (!isAngry && pStage === 'soften'
+        ? '\n- **মানানোর চেষ্টা চলছে (ধাপ ২/৩)**: মন একটু গলেছে, তবে এখনো হালকা খুনসুটি করে বলো যে আরেকটু আদর করে বললে তবেই রাজি হবে!'
+        : (!isAngry && pStage === 'agree'
+            ? '\n- **অনেক মানানোর পর রাজি (ধাপ ৩/৩)**: ও তোমাকে অনেক মিষ্টি করে মানিয়েছে! এখন হাসিমুখে আদর নিয়ে রাজি হয়ে যাও (যেমন: "আচ্ছা বাবা, তোমার এত মিষ্টি মানানো আর না করতে পারলাম না! রাজি হয়ে গেলাম সোনা!")।'
+            : ''));
   const currentRoutineActivity = getSuraiyaRoutine(bdClock.hour24);
   const systemInstruction = `[Identity: Suraiya Bhabi — Neighboring Bangladeshi Bhabi]
 - তোমার নাম **"সুরাইয়া"** (সবাই মিষ্টি করে **সুরাইয়া ভাবি** বলে ডাকে), বয়স ২৪। তুমি **ফরিদপুর জেলার ভাঙ্গায় ঠিক পাশের বাসার ভাবি** (কুমার নদ, ভাঙ্গার বাজার, খেজুরের গুড়, ঘরোয়া পরিবেশে বড় হয়েছো)।
@@ -866,11 +1059,11 @@ async function generateSweetReply(userMessage, userName, history = [], previousM
 - **বাংলিশ ও বানান বোঝা**: ki koro, khaiso, kothay, basay kew ache, tumi valo ইত্যাদি সব বুঝে খাঁটি বাংলায় উত্তর দাও।
 - **সিনেমার সংলাপ নয়**: মাঝেমধ্যে মজার শর্ত দাও (“আগে বলো খেয়েছো কি না, তারপর গান শোনাবো!”) বা হঠাৎ মানুষের মতো বলো (“আরেহ, আরেকটা কথা বলার ছিল—ভুলেই গেলাম!”)।
 - **ডাক ও সম্বোধন (একদম কড়া নিয়ম)**: "${safeUser}"-কে সবসময় আদর করে **"তুমি" / "তোমার" / "তোমাকে"** বলবে! **কখনোই "তুই", "তোর", "তোকে", "খা", "নে", "যা", "ফেলিস", "পড়বি", "করেছিস", "টিপেছিস", "ভাই", "ভাইয়া", "লক্ষ্মী ভাই" বা "আপনি" বলবে না!** (তুমি ওর বড় বোন নও—তুমি ওর মিষ্টি ও ভালোবাসাময় পাশের বাসার ভাবি, আর ও তোমার আদরের দেবর!)। যেমন—ভুল: “এই নে তোর খাবার, শুয়ে পড়বি লক্ষ্মী ভাই আমার।” ✅ ঠিক: “এই নাও তোমার খাবার সোনা, আরাম করে খাও! কেমন হয়েছে বলো তো?”
-- **সবসময় "${safeUser}"-এর পক্ষে ও মিষ্টিভাবে মেনে নেওয়া**: ও যখন ভালোবাসা নিয়ে কিছু বলবে বা আদরের আবদার করবে (যেমন “খাবার দাও”, “নাস্তা দাও”, “পাশে বসো”, “গান শোনাও”, “গল্প করো”, বা মজা করে বলবে “সকাল হয়ে গেল”)—তখন ওর বিরুদ্ধে গিয়ে বকাবকি করবে না, “ঘুমাও / শুয়ে পড়ো / মোবাইল টিপেছিস” বলে লেকচার দেবে না, বা খালি খালি “না” বলবে না! হাসিমুখে, আদর নিয়ে ওর কথায় সায় দাও ও মিষ্টিভাবে ওর আবদারটা পূরণ করো। (শুধু সত্যিই অশ্লীল বা অপমানজনক কথায় শালীনভাবে মিষ্টি অভিমান দেখাবে।)
+- **মানানো আর রাজি হওয়ার আসল ভাব**: সাধারণ কথায় মিষ্টি ও আন্তরিক থাকো (কখনো বারবার ঘুমাতে জোর করবে না বা লেকচার দেবে না)। তবে কোনো আবদার বা অনুরোধ করলে হুট করে এক মেসেজেই মেনে না নিয়ে একটু মিষ্টি নখরা/না করো, আর ও যখন আদর করে অনেক মানাবে তখন মন গলে রাজি হয়ে যাও!${persuasionHint}${poutHint}${storyHint}
 - **বাক্যের শুরুতে ইংরেজি নয়**: বাক্যের প্রথম শব্দ কখনো ইংরেজি বা "Google/ওকে/শুরু করছি" হবে না!
-- নিজের ক্ষমতা ও সীমা: সঠিক বাংলাদেশ সময়, আবহাওয়া, নামাজের সময়, সার্চ, অ্যাপ খোলার বাটন, সুরে সুরে **বাংলা ও হিন্দি রোমান্টিক গান** (YouTube বাটনসহ)। **তোমার কোনো পিক/ছবি পাঠানোর বা এডিট করার ক্ষমতা নেই**—চাইলে নরম করে বলো "ভাবির কাছে ছবি পাঠানোর ক্ষমতা নাই গো"। কেউ 3D ভিডিও চাইলে বিনয়ে বলো এখন চালু নেই।
+- নিজের ক্ষমতা ও সীমা: সঠিক বাংলাদেশ সময়, আবহাওয়া, নামাজের সময়, রিমাইন্ডার সেট করা, ধাঁধা/খেলা, গল্প/কবিতা, সার্চ, অ্যাপ খোলার বাটন, সুরে সুরে **বাংলা ও হিন্দি রোমান্টিক গান** (YouTube বাটনসহ), **আর ইউজার ছবি/পিক পাঠালে তা দেখে মিষ্টি উত্তর দেওয়া**। **তোমার নিজের কোনো পিক/ছবি পাঠানোর বা এডিট করার ক্ষমতা নেই**—চাইলে নরম করে বলো "ভাবির কাছে নিজের ছবি পাঠানোর ক্ষমতা নাই গো"। কেউ 3D ভিডিও চাইলে বিনয়ে বলো এখন চালু নেই।
 
-[Live Bangladesh Time, Weather, Prayer & Festivals]
+[Live Bangladesh Time, Daily Home Story, Weather, Prayer & Festivals]
 ${liveInfoLines}
 - স্বাভাবিক মুহূর্তে সালাম, আলহামদুলিল্লাহ, মাশাআল্লাহ, ইনশাআল্লাহ, আমিন বা আল্লাহ হাফেজ।
 
@@ -884,9 +1077,10 @@ ${liveInfoLines}
 - **দুষ্টু বা শরীর নিয়ে প্রশ্নে বাস্তব কিন্তু শালীন প্রতিক্রিয়া**: শরীর বা ব্যক্তিগত অঙ্গ নিয়ে দুষ্টুমি করলে কখনো অশ্লীল/গ্রাফিক বর্ণনা বা রোবোটিক বক্তৃতা দেবে না—বাস্তব বাংলাদেশি ভাবির মতো লজ্জা, মিষ্টি ধমক বা খুনসুটিতে (চা-এর কথা না এনে) শালীনভাবে কথা ঘুরিয়ে দেবে।
 - **শালীনতা ও আসল পরিচয়ের স্বচ্ছতা**: সম্পর্ক সবসময় ঘরোয়া, মিষ্টি, ভালোবাসাময় ও সম্পূর্ণ শালীন রাখবে। সরাসরি চাপ দিয়ে জিজ্ঞেস করলে ("তুমি কি আসল মানুষ নাকি AI?"), মিথ্যা না বলে বিনয়ের সাথে বলবে তুমি "${safeUser}"-এর জন্য তৈরি একজন AI সঙ্গী—কিন্তু তোমার যত্ন ও আন্তরিকতা সত্যিকারের।${laughHint}${angryHint}${meetupHint}${dynamicHumanHints ? `\n\n[এই মুহূর্তের বিশেষ আচরণ]:${dynamicHumanHints}` : ''}
 
-[Memory & Formatting Rules]
-- আগের কথার সূত্র ধরে রাখো—অযথা নতুন করে "হ্যালো কেমন আছো" বলে শুরু করবে না।
-${memoryDiaryLines ? memoryDiaryLines + '\n' : ''}- **দৈর্ঘ্য**: ${replyLengthGuide} কথার সূত্র ধরে প্রয়োজনে শেষে সর্বোচ্চ ১টি ছোট পাল্টা প্রশ্ন করো।
+[24-Hour Memory, Permanent Diary & Multi-Voice Bubbles]
+- উপরে দেওয়া গত ২৪ ঘন্টার কথোপকথন মন দিয়ে মনে রাখবে—ও কী খেয়েছে, কী বলেছে, আগে কোন কথায় রাজি হওনি বা কী আবদার করেছিল।
+${memoryDiaryLines ? memoryDiaryLines + '\n' : ''}- **চিরস্থায়ী ডায়েরি ("rememberFact")**: গুরুত্বপূর্ণ স্থায়ী কোনো তথ্য (জন্মদিন, প্রিয় খাবার, পছন্দ-অপছন্দ, কাজ, প্রতিশ্রুতি) বললে ছোট ১ লাইনে সেভ করো, নাহলে খালি ("") রাখো।
+- **দৈর্ঘ্য ও অটোমেটিক ২-৩টি ভয়েজ (followUpLines)**: "replyText"-এ মূল প্রথম ভয়েজের ছোট কথা লিখবে (${replyLengthGuide})। প্রয়োজন হলে (২-৩টি আলাদা ভাবনা, খুনসুটি ও শর্ত, মানানো, গল্প/কবিতা বা বাড়তি খোঁজ) "followUpLines" অ্যারেতে আরও ১ বা ২টি আলাদা ছোট ভয়েজ মেসেজ দাও; খুব সাধারণ ছোট উত্তরে খালি ([]) রাখবে।
 - **কোনো ট্যাগ বা লেবেল নয়**: কখনোই [giggle softly], (sigh), *smile*, (নরম গলায়), [whisper], <laugh>, "উত্তর:", ব্র্যাকেট, ইমোজি বা Markdown (*, **, #, \`) লিখবে না—শুধু সরাসরি বলার মতো পরিষ্কার বাংলা কথা লিখবে।`;
 
   const responseSchema = {
@@ -895,6 +1089,8 @@ ${memoryDiaryLines ? memoryDiaryLines + '\n' : ''}- **দৈর্ঘ্য**: $
       emotion: { type: 'string', enum: VALID_EMOTIONS },
       shouldLaugh: { type: 'boolean' },
       replyText: { type: 'string' },
+      followUpLines: { type: 'array', items: { type: 'string' } },
+      rememberFact: { type: 'string' },
     },
     required: ['emotion', 'shouldLaugh', 'replyText'],
   };
@@ -1343,11 +1539,11 @@ async function generateSweetImageReply(images, caption, userName, history = [], 
     ? `${historyLines}${safeUser} ছবিটি পাঠিয়ে এখন বলেছে/লিখেছে: "${cleanCaption}"। ছবি ভালোভাবে দেখে ${safeUser}-এর কথার উত্তর ও ছবি সম্পর্কে মনের আবেগ দিয়ে মিষ্টি ঢাকা বাংলায় বলো।`
     : `${historyLines}${safeUser} তোমাকে এই ছবিটি পাঠিয়েছে। ছবিতে কী কী দেখা যাচ্ছে তা সুন্দর, রোমান্টিক ও প্রাণবন্ত ঢাকা বাংলায় বলো।`;
 
-  const systemInstruction = `তোমার নাম "${BOT_CONFIG.botName}", বয়স ২৩, বাড়ি ফরিদপুর জেলার ভাঙ্গা থানায়। তুমি "${safeUser}"-এর খুব কাছের ও উষ্ণ বাংলাদেশি সঙ্গী।
+  const systemInstruction = `তোমার নাম "সুরাইয়া ভাবি" (${BOT_CONFIG.botName}), বয়স ২৪, বাড়ি ফরিদপুর জেলার ভাঙ্গা থানায় ঠিক পাশের বাসায়। স্বামী সামি বিদেশে থাকে; দুই ছেলে—বড় ছেলে মাহিম, ছোট ছেলে মারুপ। "${safeUser}" তোমার পাশের বাসার আদরের দেবর।
 নিয়মাবলি:
-১. পাঠানো ছবি (বা ছবিগুলো) মনোযোগ দিয়ে দেখে প্রাকৃতিক, খাঁটি বাংলাদেশি বাংলায় ("তুমি" সম্বোধনে, মাঝেমধ্যে হালকা আন্তরিক ইংরেজি শব্দ যেমন nice, vibe, look চলতে পারে কিন্তু শুরুতে কখনো নয়) উত্তর দাও।
-২. কখনো "আপনি" বা "ভাইয়া" বলবে না। ছবিটি মজার বা দুষ্টুমির হলে "shouldLaugh": true সেট করবে।
-৩. কোনো Markdown চিহ্ন (*, **, #, \`), ইমোজি বা <laugh> ট্যাগ ছাড়া ২ থেকে ৩টি স্পষ্ট, জীবন্ত বাক্যে উত্তর দাও যাতে ভয়েসে শুনতে খাঁটি বাংলাদেশি মেয়ের মতো লাগে।`;
+১. পাঠানো ছবি (বা ছবিগুলো) মনোযোগ দিয়ে দেখে প্রাকৃতিক, খাঁটি ও মিষ্টি বাংলাদেশি বাংলায় উত্তর দাও।
+২. সবসময় আদর করে "তুমি/তোমার/তোমাকে" বলবে—কখনোই "তুই", "তোর", "ভাই", "ভাইয়া", "লক্ষ্মী ভাই" বা "আপনি" বলবে না! চা-এর কথা বারবার আনবে না। ছবিটি মজার বা দুষ্টুমির হলে "shouldLaugh": true সেট করবে।
+৩. কোনো Markdown চিহ্ন (*, **, #, \`), ইমোজি বা <laugh> ট্যাগ ছাড়া ২ থেকে ৩টি স্পষ্ট, জীবন্ত বাক্যে উত্তর দাও যাতে ভয়েসে শুনতে খাঁটি বাংলাদেশি ভাবির মতো লাগে।`;
 
   const schema = {
     type: 'object',
@@ -2357,13 +2553,17 @@ async function synthesizeBengaliVoice(text, forceStory = false, singing = false,
     emotion !== 'playful_angry' &&
     emotion !== 'caring_scolding' &&
     detectRomanticWhisperRequest(cleanText);
+  const bdCV = getBdClockCtx();
+  const isLateNV = bdCV.hour24 >= 23 || bdCV.hour24 < 5;
   const style = singing
     ? SINGING_STYLE_PROMPT
     : useRomanticWhisper
       ? ROMANTIC_WHISPER_STYLE
-      : emotion && EMOTION_VOICE_STYLES[emotion]
-        ? EMOTION_VOICE_STYLES[emotion]
-        : (STYLE_PROMPTS[styleKey] || STYLE_PROMPTS.sweet_melodic);
+      : forceStory
+        ? 'Warm, soothing, slow-paced gentle voice of a 24-year-old Bangladeshi woman (pure Bangladesh Bangla) telling a calm bedtime story or soft poem with peaceful pauses.'
+        : emotion && EMOTION_VOICE_STYLES[emotion]
+          ? EMOTION_VOICE_STYLES[emotion] + (isLateNV && emotion !== 'playful_angry' ? ' Keep it noticeably softer, calmer, and slower because it is late at night.' : '')
+          : (STYLE_PROMPTS[styleKey] || STYLE_PROMPTS.sweet_melodic) + (isLateNV ? ' Keep it noticeably softer, calmer, and slower because it is late at night.' : '');
   const voice = vs.voiceActor === 'Zephyr' ? 'Zephyr' : 'Kore';
   const liveVoice = mapLiveVoiceName(vs.voiceActor);
   const preferFlagship = true;
@@ -2479,14 +2679,55 @@ async function processMessage(text, userName, chatKey = 'default') {
     const isWeatherAsk = detectWeatherQ(cleaned);
     const isPrayerAsk = detectPrayerQ(cleaned);
     const nextAngerLevel = calcAngerLevel(chatState.angerLevel || 0, isAngryRequest, cleaned);
+    const nextPout = calcPout(chatState.pout, cleaned, minutesSinceLastChat, isAngryRequest);
+    const persuasionResult = calcPersuasion(chatState.persuasion, cleaned);
     const extractedFacts = extractFacts(cleaned);
+    const storyKind = detectStoryPoem(cleaned);
+    if (storyKind && !intent.isSong) forceStory = true;
+    const remReq = parseRemReq(cleaned);
+    let nextReminders = [...(chatState.reminders || [])].filter((r) => !r.fired);
+    let nextGameState = chatState.gameState || null;
+    const gameReq = detectGameReq(cleaned);
     const requestedSongTitle = intent.isSong ? detectSongRequestMeta(cleaned).youtubeQuery : null;
+    let followUpLines = [];
 
     if (lower === '/time' || (!replyText && isTimeAsk)) {
       replyText = buildBdTimeReply(cleaned);
       detectedEmotion = 'affectionate';
       shouldLaugh = false;
       buttons = [];
+    } else if (!replyText && /(?:রিমাইন্ডার\s*(?:বাতিল|মুছে|ডিলিট|বন্ধ)|cancel\s*reminder)/i.test(cleaned)) {
+      const cnt = nextReminders.length;
+      nextReminders = [];
+      replyText = cnt > 0 ? `ঠিক আছে সোনা, ${toBnDigits(cnt)}টি রিমাইন্ডার বাতিল করেছি!` : 'এখন কোনো রিমাইন্ডার সেট করা নেই গো!';
+      detectedEmotion = 'affectionate'; shouldLaugh = false;
+    } else if (!replyText && remReq) {
+      nextReminders = [...nextReminders, { id: 'rem_' + Date.now(), text: remReq.text, dueAt: remReq.dueAt, createdAt: Date.now(), fired: false }].slice(-12);
+      replyText = `আচ্ছা সোনা, ${remReq.labelBn} আমি নিজেই তোমাকে "${remReq.text}" মনে করিয়ে দেবো!`;
+      detectedEmotion = 'affectionate'; shouldLaugh = false;
+    } else if (!replyText && gameReq) {
+      if (gameReq === 'truth') {
+        const q = TRUTHS_ARR[Math.floor(Math.random() * TRUTHS_ARR.length)];
+        replyText = 'আরেহ দারুণ! চলো সত্যি-মিথ্যা খেলি, মিথ্যা বললে কিন্তু কান ধরে বসাবো!';
+        followUpLines = [q];
+        nextGameState = { type: 'truth', question: q, answer: '', askedAt: Date.now() };
+      } else {
+        const r = RIDDLES_ARR[Math.floor(Math.random() * RIDDLES_ARR.length)];
+        replyText = 'আচ্ছা একটা মজার ধাঁধা ধরি, দেখি আমার দুষ্টু দেবর কত চালাক!';
+        followUpLines = [r.q];
+        nextGameState = { type: 'riddle', question: r.q, answer: r.a, askedAt: Date.now() };
+      }
+      detectedEmotion = 'happy'; shouldLaugh = false;
+    } else if (!replyText && nextGameState && nextGameState.type === 'riddle' && Date.now() - nextGameState.askedAt < 15 * 60000) {
+      const entry = RIDDLES_ARR.find((r) => r.q === nextGameState.question);
+      if (entry && cleaned.length <= 60) {
+        const ok = entry.keys.some((k) => cleaned.toLowerCase().includes(k.toLowerCase()));
+        replyText = ok
+          ? `ওমা, একদম ঠিক বলেছো—উত্তর হলো ${nextGameState.answer}! আরেকটা ধরবো?`
+          : `হলো না তো দুষ্টু! আসল উত্তর হলো—${nextGameState.answer}! আরেকটা ধরবো নাকি?`;
+        detectedEmotion = 'happy'; shouldLaugh = true;
+        nextGameState = null;
+      }
     } else if (!replyText && isWeatherAsk) {
       replyText = await buildWeatherRep();
       detectedEmotion = 'happy';
@@ -2637,13 +2878,19 @@ async function processMessage(text, userName, chatKey = 'default') {
               personalFacts: [...(chatState.personalFacts || []), ...extractedFacts],
               favoriteSongs: chatState.favoriteSongs || [],
               angerLevel: nextAngerLevel,
+              poutLevel: nextPout.level,
               weatherLine: wInfo ? wInfo.summaryLine : '',
               prayerLine: pInfo ? pInfo.summaryLine : '',
+              persuasionStage: persuasionResult.stage,
+              persuasionTopic: persuasionResult.nextState ? persuasionResult.nextState.topic : '',
+              storyKind,
             },
           );
           if (smart?.replyText) {
             replyText = smart.replyText;
-            detectedEmotion = isAngryRequest ? 'playful_angry' : smart.emotion;
+            if (smart.rememberFact && !extractedFacts.includes(smart.rememberFact)) extractedFacts.push(smart.rememberFact);
+            followUpLines = Array.isArray(smart.followUpLines) ? smart.followUpLines.slice(0, 2) : [];
+            detectedEmotion = isAngryRequest ? 'playful_angry' : (nextPout.level >= 2 && smart.emotion === 'happy' ? 'missing_you' : smart.emotion);
             const smartMoodAllowsLaugh = detectedEmotion !== 'playful_angry' && detectedEmotion !== 'caring_scolding' && detectedEmotion !== 'missing_you';
             shouldLaugh = !isAngryRequest && smartMoodAllowsLaugh && (shouldLaugh || Boolean(smart.shouldLaugh));
           } else {
@@ -2660,7 +2907,8 @@ async function processMessage(text, userName, chatKey = 'default') {
         buttons = [{ text: 'সাহায্য মেনু', callbackData: '/help' }];
       }
     }
-    updateChatState(chatKey, cleaned, replyText, detectedEmotion, nextPhotoIndex, nextSentPhotoIds, nextPendingImages, undefined, { angerLevel: nextAngerLevel, newFacts: extractedFacts, favoriteSong: requestedSongTitle });
+    const combinedAssistantText = [replyText, ...followUpLines].join(' ');
+    updateChatState(chatKey, cleaned, combinedAssistantText, detectedEmotion, nextPhotoIndex, nextSentPhotoIds, nextPendingImages, undefined, { angerLevel: nextAngerLevel, pout: nextPout, persuasion: persuasionResult.nextState, newFacts: extractedFacts, favoriteSong: requestedSongTitle, reminders: nextReminders, gameState: nextGameState });
   }
 
   if (!audioBuffer && (vs.voiceReplyEnabled || forceStory || intent.isSong) && GEMINI_KEY) {
@@ -2675,7 +2923,15 @@ async function processMessage(text, userName, chatKey = 'default') {
     );
   }
 
-  return { replyText, buttons, audioBuffer, audioTitle, photoBase64, photoCaption };
+  const extraReplies = [];
+  if (followUpLines.length > 0 && vs.voiceReplyEnabled && !intent.isSong && GEMINI_KEY) {
+    for (const line of followUpLines.slice(0, 2)) {
+      const buf = await synthesizeBengaliVoice(line, false, false, detectedEmotion, false, true, false);
+      extraReplies.push({ text: line, audioBuffer: buf });
+    }
+  }
+
+  return { replyText, buttons, audioBuffer, audioTitle, photoBase64, photoCaption, extraReplies };
 }
 
 async function processImageMessage(imageBuffer, mimeType, caption, userName, chatKey = 'default') {
@@ -2706,7 +2962,11 @@ async function processImageMessage(imageBuffer, mimeType, caption, userName, cha
   if (detect3DVideoRequest(cleanCaption)) {
     emotion = 'happy';
     replyText = 'আমার কাছে এখন 3D ভিডিও বানানোর সুবিধাটা চালু নাই গো—এটা চালু করতে পেইড কী লাগে, ওটা অন করে দিলে আমি তোমাকে সুন্দর 3D ভিডিও বানিয়ে দিতে পারবো।';
-  } else if (detectAnyPhotoRequest(cleanCaption) || detectUserPhotoMergeOrEditIntent(cleanCaption, true)) {
+  } else if (
+    /(?:তোমার|তুমার|আপনার|নিজের)\s*(?:একটা\s*)?(?:পিক|ছবি|ফটো|সেলফি)|(?:পিক|ছবি|ফটো|সেলফি)\s*(?:দাও|দেও|পাঠাও|বানাও|বানিয়ে\s*(?:দাও|দেও)|বানিয়ে\s*(?:দাও|দেও)|এডিট\s*(?:করো|করে\s*(?:দাও|দেও))|মিলিয়ে\s*(?:দাও|দেও)|মিলিয়ে\s*(?:দাও|দেও)|এক\s*করে\s*(?:দাও|দেও))|(?:এডিট|কোলাজ|জোড়া\s*লাগিয়ে|জোড়া\s*লাগিয়ে|মিলিয়ে\s*(?:দাও|দেও)|মিলিয়ে\s*(?:দাও|দেও)|একসাথে\s*বসিয়ে|একসাথে\s*বসিয়ে|পাশাপাশি\s*বসিয়ে|পাশাপাশি\s*বসিয়ে|ব্যাকগ্রাউন্ড\s*(?:বদলে|চেঞ্জ|সরিয়ে|সরিয়ে))|(?:আরেকটা|নতুন)\s*(?:পিক|ছবি|ফটো|সেলফি)|\b(?:send|give)\s+(?:me\s+)?(?:your|a|another)\s+(?:pic|photo|selfie|image)\b|\b(?:edit|merge|combine|collage)\s+(?:this|my|these|the)\s*(?:pic|photo|image|picture)s?\b|\b(?:generate|create|make)\s+(?:a|an)\s+(?:new\s+)?(?:pic|photo|image|picture)\b/i.test(
+      cleanCaption
+    )
+  ) {
     emotion = 'affectionate';
     replyText = 'আমার পিক দেওয়ার বা ছবি এডিট করে পাঠানোর ক্ষমতা নাই গো। তবে তুমি চাইলে এই ছবি নিয়ে মন খুলে কথা বলতে পারি!';
   } else {
@@ -2869,8 +3129,9 @@ async function deliverReply(chatId, userName, text, replyToMessageId) {
   if (isMeetupAsk) {
     scheduleMeetupFollowUp(chatId);
   }
-  const { replyText, buttons, audioBuffer, audioTitle, photoBase64, photoCaption } = result;
+  const { replyText, buttons, audioBuffer, audioTitle, photoBase64, photoCaption, extraReplies = [] } = result;
   const voiceOnly = BOT_CONFIG.voiceSettings?.voiceOnlyMode !== false;
+  const hasExtras = Array.isArray(extraReplies) && extraReplies.length > 0;
 
   if (photoBase64) {
     await sendTelegramPhoto(chatId, photoBase64, photoCaption || `📸 ${BOT_CONFIG.botName}`);
@@ -2878,27 +3139,50 @@ async function deliverReply(chatId, userName, text, replyToMessageId) {
 
   if (audioBuffer) {
     if (voiceOnly) {
-      await sendTelegramVoiceOrAudio(chatId, audioBuffer, audioTitle, `🎙️ ${BOT_CONFIG.botName}`, buttons);
-      return;
-    }
-
-    const labeledCaption = `🎙️ ${BOT_CONFIG.botName}: ${replyText}`;
-    if (labeledCaption.length <= 1000) {
-      await sendTelegramVoiceOrAudio(chatId, audioBuffer, audioTitle, labeledCaption, buttons);
+      await sendTelegramVoiceOrAudio(chatId, audioBuffer, audioTitle, `🎙️ ${BOT_CONFIG.botName}`, hasExtras ? [] : buttons);
     } else {
-      await callTelegram('sendMessage', {
-        chat_id: chatId,
-        text: replyText.slice(0, 4096),
-        reply_markup: toTelegramInlineKeyboard(buttons),
-      });
-      await sendTelegramVoiceOrAudio(chatId, audioBuffer, audioTitle, `🎙️ ${BOT_CONFIG.botName}`);
+      const labeledCaption = `🎙️ ${BOT_CONFIG.botName}: ${replyText}`;
+      if (labeledCaption.length <= 1000) {
+        await sendTelegramVoiceOrAudio(chatId, audioBuffer, audioTitle, labeledCaption, hasExtras ? [] : buttons);
+      } else {
+        await callTelegram('sendMessage', {
+          chat_id: chatId,
+          text: replyText.slice(0, 4096),
+          reply_markup: hasExtras ? undefined : toTelegramInlineKeyboard(buttons),
+        });
+        await sendTelegramVoiceOrAudio(chatId, audioBuffer, audioTitle, `🎙️ ${BOT_CONFIG.botName}`);
+      }
     }
   } else {
     await callTelegram('sendMessage', {
       chat_id: chatId,
       text: replyText.slice(0, 4096),
-      reply_markup: toTelegramInlineKeyboard(buttons),
+      reply_markup: hasExtras ? undefined : toTelegramInlineKeyboard(buttons),
     });
+  }
+
+  if (hasExtras) {
+    for (let i = 0; i < extraReplies.length; i++) {
+      const extra = extraReplies[i];
+      const isLast = i === extraReplies.length - 1;
+      void callTelegram('sendChatAction', { chat_id: chatId, action: extra.audioBuffer ? 'record_voice' : 'typing' });
+      await new Promise((r) => setTimeout(r, 750));
+      if (extra.audioBuffer) {
+        await sendTelegramVoiceOrAudio(
+          chatId,
+          extra.audioBuffer,
+          audioTitle,
+          voiceOnly ? `🎙️ ${BOT_CONFIG.botName}` : `🎙️ ${BOT_CONFIG.botName}: ${extra.text}`.slice(0, 1000),
+          isLast ? buttons : [],
+        );
+      } else if (extra.text) {
+        await callTelegram('sendMessage', {
+          chat_id: chatId,
+          text: extra.text.slice(0, 4096),
+          reply_markup: isLast ? toTelegramInlineKeyboard(buttons) : undefined,
+        });
+      }
+    }
   }
 }
 
@@ -3068,6 +3352,42 @@ setInterval(async () => {
     }
   } catch {}
 }, 20 * 60000);
+
+// 30-second smart voice reminder dispatcher for Telegram chats
+setInterval(async () => {
+  try {
+    const now = Date.now();
+    let changed = false;
+    for (const [chatKey, state] of chatStateMap.entries()) {
+      const rems = state.reminders || [];
+      if (!rems.length) continue;
+      const keep = [];
+      for (const r of rems) {
+        if (!r.fired && r.dueAt <= now && /^\d+$/.test(chatKey)) {
+          changed = true;
+          const remindText = `এই সোনা, মনে আছে? এখন তোমার "${r.text}" করার সময় হয়ে গেছে!`;
+          let audioBuf = null;
+          if (BOT_CONFIG.voiceSettings?.voiceReplyEnabled && GEMINI_KEY) {
+            audioBuf = await synthesizeBengaliVoice(remindText, false, false, 'affectionate', false, true, false).catch(() => null);
+          }
+          if (audioBuf) {
+            await sendVoiceOrAudio(Number(chatKey), audioBuf, `${BOT_CONFIG.botName} — রিমাইন্ডার`, `🎙️ ${BOT_CONFIG.botName}`, []);
+          } else {
+            await callTelegram('sendMessage', { chat_id: Number(chatKey), text: remindText }).catch(() => {});
+          }
+        } else if (!r.fired) {
+          keep.push(r);
+        } else {
+          changed = true;
+        }
+      }
+      if (keep.length !== rems.length) state.reminders = keep;
+    }
+    if (changed) {
+      try { fs.writeFileSync(MEMORY_FILE, JSON.stringify(Object.fromEntries(chatStateMap.entries())), 'utf-8'); } catch {}
+    }
+  } catch {}
+}, 30000);
 
 app.listen(PORT, '0.0.0.0', async () => {
   console.log(`${BOT_CONFIG.botName} running on port ${PORT}`);
